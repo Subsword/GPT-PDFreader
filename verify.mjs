@@ -25,10 +25,29 @@ const rpc=async(method,params={})=>{
 await rpc('resources/read',{uri:'ui://widget/probability-reader-v6.html'})
 assert((await rpc('server/discover')).capabilities.tools)
 const {tools}=await rpc('tools/list')
-assert.equal(tools.length,11)
-assert.deepEqual(tools.filter(t=>!t.annotations.readOnlyHint).map(t=>t.name),['save_knowledge','update_knowledge','delete_knowledge','restore_knowledge'])
+assert.equal(tools.length,14)
+assert.deepEqual(tools.filter(t=>!t.annotations.readOnlyHint).map(t=>t.name),['save_knowledge','update_knowledge','delete_knowledge','restore_knowledge','add_category','pdf_import'])
 assert(tools.slice(3).every(t=>!t._meta.ui.resourceUri))
 await rpc('resources/read',{uri:'ui://widget/probability-reader-v10.html'})
+await rpc('resources/read',{uri:'ui://widget/probability-reader-v11.html'})
+assert.equal((await rpc('tools/call',{name:tools[0].name,arguments:{}})).structuredContent.shelf,true)
+const catalog=JSON.parse(assets('/books/catalog.json'))
+assert.equal(catalog.length,4)
+assert.equal(catalog.reduce((n,b)=>n+b.pages,0),72)
+let maxBytes=0
+for(const book of catalog){
+ assert.equal(book.pages,book.toc.length)
+ for(let page=1;page<=book.pages;page++){
+   const response=await rpc('tools/call',{name:tools[1].name,arguments:{book:book.key,page}})
+   assert(!response.isError,book.key+' '+page)
+   assert.equal(response.structuredContent.book,book.key)
+   assert.equal(response._meta.preview.page,page)
+   assert.match(response._meta.preview.image,/^UklGR/)
+   maxBytes=Math.max(maxBytes,Buffer.byteLength(JSON.stringify(response)))
+ }
+}
+console.log('PASS: 4 synthetic PDFs, 72 page images and transcripts. Largest packet',maxBytes)
+assert(maxBytes<260000)
 assert.equal(tools[0].name,'open_probability_reader')
 assert.equal(tools[0]._meta.ui.resourceUri,tools[2]._meta.ui.resourceUri)
 assert.equal(tools[1]._meta.ui.resourceUri,undefined)
@@ -75,6 +94,8 @@ try{
    if(path.startsWith('/pages/'))return route.fulfill({contentType:'application/json',body:assets(path)})
    return route.fulfill({contentType:'text/html',body:path==='/app'?widget.text:'<!doctype html><meta name="viewport" content="width=device-width"><body style="margin:0"></body>'})
  })
+ if(process.argv.includes('--shelf')){await (await import('./tests/shelf.mjs')).shelfTest(p,env);assert.deepEqual(errors,[]);process.exitCode=0}
+ else{
  if(!process.argv.includes('--review')){
  for(const width of [390,820,1280]){
    await p.setViewportSize({width,height:850})
@@ -175,13 +196,44 @@ try{
    if(type==='image')assert(content[1].data.length>300)
    if(type==='text'||type==='native')assert.equal(content.length,1)
    if(type==='reject')assert.equal(await f.locator('#q').inputValue(),'如何判断分母？')
+   if(type==='reject'){
+     await f.locator('#send').click()
+     await p.waitForFunction(()=>calls.length===2)
+     assert.equal(await p.evaluate(()=>calls[0][0].text===calls[1][0].text),true)
+   }
+   if(type==='image'){
+     await f.locator('#pin').click()
+     await f.locator('body[data-mode=pip]').waitFor()
+     await f.locator('#pin').click()
+     await f.locator('body[data-mode=fullscreen]').waitFor()
+     for(let i=2;i<=6;i++){
+       await f.locator('#select').click()
+       const bounds=await f.locator('#scroll').boundingBox()
+       await p.mouse.move(bounds.x+70,bounds.y+80)
+       await p.mouse.down()
+       await p.mouse.move(bounds.x+250,bounds.y+150,{steps:3})
+       await p.mouse.up()
+       await f.locator('#q').fill('测试提问 '+i)
+       await f.locator('#send').click()
+       await f.locator('#ask').waitFor({state:'hidden'})
+     }
+     assert.equal(await p.evaluate(()=>calls.length),6)
+     assert.equal(await f.locator('#recent section').count(),5)
+     assert.doesNotMatch(await f.locator('#recent').textContent(),/如何判断分母/)
+     await f.getByText('忽略',{exact:true}).first().click()
+     assert.equal(await f.locator('#recent section').count(),4)
+     await f.getByText('存为知识点',{exact:true}).first().click()
+     await f.locator('#recent').getByText(/尚未确认/).first().waitFor()
+     assert.equal(await p.evaluate(()=>calls.length),6)
+     console.log('PASS: 6 questions, 5 in memory, ignore, offline save stays unconfirmed')
+   }
    console.log('Simulated host, touch + message:',type,'OK')
  }
  await p.route('**/pages/7.json',route=>route.abort())
  await p.goto('https://test.invalid/app?page=7')
  await p.locator('.fallback article').waitFor()
  assert.match(await p.locator('.fallback article').textContent(),/tile/i)
- assert.match(await p.locator('.fallback a').getAttribute('href'),/notes.pdf#page=7/)
+ assert.match(await p.locator('.fallback a').getAttribute('href'),/prob1.pdf#page=7/)
  await p.unroute('**/pages/7.json')
  await p.locator('.fallback button').click()
  await p.locator('#select:enabled').waitFor()
@@ -189,4 +241,5 @@ try{
  }
  await (await import('./tests/review.mjs')).reviewTest(p,env)
  assert.deepEqual(errors,[])
+ }
 }finally{await browser.close()}

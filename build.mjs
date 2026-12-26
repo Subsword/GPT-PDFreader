@@ -52,9 +52,34 @@ const localOnly={name:'local-reader-inputs',setup(b){
       throw Error('Widget imports must resolve inside this checkout.')
   })
 }}
+const catalog=[{...doc,module:1}]
+if(demo){
+  for(const [key,title,subject,module] of [['prob2','Demo Probability','概率论',2],['logic1','Demo Logic','数字电路与设计',1],['phys1','Demo Physics','大学物理',1]]){
+    const dir=join(client,'books',key)
+    const {doc:fixture}=await generateDemoAssets(dir,catalog.length)
+    const pdf=read(join(dir,'notes.pdf'))
+    write(join(dir,'original.pdf'),pdf)
+    catalog.push({...fixture,key,subject,title,module,edition:'v1',fingerprint:createHash('sha256').update(pdf).digest('hex')})
+    for(let page=1;page<=fixture.pages;page++){
+      const {image,...layout}=json(join(dir,'pages',page+'.json'))
+      const metadata=gzipSync(JSON.stringify(layout)),length=Buffer.alloc(4)
+      length.writeUInt32LE(metadata.length)
+      write(join(dir,page+'.bin'),Buffer.concat([length,metadata,Buffer.from(image,'base64')]))
+    }
+  }
+}
+mkdirSync(join(client,'books'),{recursive:true})
+write(join(client,'books/catalog.json'),JSON.stringify(catalog))
+const importer=await build({entryPoints:['pdf-import.js'],bundle:true,format:'iife',write:false,minify:true,
+  define:{'import.meta.url':'"https://invalid.local/"'},target:'es2022',platform:'browser'})
+const bytes=gzipSync(importer.outputFiles[0].contents,{level:9})
+const count=Math.ceil(bytes.length/110000)
+mkdirSync(join(client,'import'),{recursive:true})
+for(let j=0;j<count;j++)write(join(client,'import',j+'.bin'),bytes.subarray(j*110000,(j+1)*110000))
+copyFileSync('node_modules/pdfjs-dist/LICENSE',join(client,'import/LICENSE.txt'))
 const built=await build({
   plugins:[localOnly],
-  entryPoints:['widget.js'],define:{BOOK:JSON.stringify(doc),SITE:JSON.stringify(site),TEXTS:JSON.stringify(texts)},
+  entryPoints:['widget.js'],define:{BOOK:JSON.stringify(doc),SITE:JSON.stringify(site),BOOKS:JSON.stringify(catalog.map(({toc,...b})=>b)),FALLBACK:JSON.stringify(texts[6]),COMPONENT_PARTS:String(count),COMPONENT_HASH:JSON.stringify(createHash('sha256').update(bytes).digest('hex'))},
   charset:'utf8',bundle:true,write:false,platform:'browser',format:'iife',target:['chrome90','safari15'],minify:true
 })
 const page=read('widget.html','utf8').replace('/* CSS */',()=>read('widget.css','utf8'))
@@ -63,7 +88,7 @@ if(Buffer.byteLength(page)>90000)throw Error('Keep the MCP HTML within 90,000 by
 write(join(client,'index.html'),page)
 const worker=await build({entryPoints:['worker.mjs'],bundle:true,write:false,platform:'neutral',format:'esm',
   mainFields:['module','main'],conditions:['import'],minify:true,charset:'utf8',target:'es2022',
-  define:{PAGE_TEXT:JSON.stringify(texts),WIDGET_HTML:JSON.stringify(page),BOOK:JSON.stringify(doc)}})
+  define:{COMPONENT_PARTS:String(count),CATALOG:JSON.stringify(catalog),PAGE_TEXT:JSON.stringify(texts),WIDGET_HTML:JSON.stringify(page),BOOK:JSON.stringify(doc)}})
 write(join(server,'index.js'),worker.outputFiles[0].contents)
 if(demo)write(marker,JSON.stringify({schema:1,synthetic:true,pages:18})+'\n')
 console.log('Built '+(demo?'synthetic demo → dist/':'private reader → dist-private/ (not deployed)')+'; '+doc.pages+' pages, widget '+Buffer.byteLength(page)+' bytes.')

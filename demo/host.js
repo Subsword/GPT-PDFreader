@@ -46,7 +46,7 @@ window.addEventListener('message',async event=>{
   try{
     if(m.method==='ui/notifications/initialized'){
       initialized=true
-      const opening=await rpc('tools/call',{name:'open_probability_reader',arguments:{page:initialPage}})
+      const opening=await rpc('tools/call',{name:'open_probability_reader',arguments:candidate?{page:initialPage}:{}})
       post({method:'ui/notifications/tool-result',params:opening})
       announce('本地模拟宿主已连接。')
       return
