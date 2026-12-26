@@ -1,0 +1,1 @@
+{"name":"probability-chat-plugin","type":"module","private":true,"scripts":{"build":"node build.mjs","test":"node verify.mjs"}}

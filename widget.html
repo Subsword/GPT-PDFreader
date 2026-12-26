@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>事件与条件概率 · 互动笔记</title><style>/* CSS */</style></head>
+<body>
+<header>
+  <b id="book"><i data-icon="book"></i><span>事件与条件概率</span></b>
+  <nav><button id="prev" aria-label="上一页" data-icon="back"></button><select id="num" aria-label="跳转到指定页"></select><span id="total">/ 18</span><button id="next" aria-label="下一页" data-icon="chevron"></button></nav>
+  <div id="original"></div>
+  <div id="zoom"><button id="less" aria-label="缩小">−</button><button id="scale">100%</button><button id="more" aria-label="放大">+</button></div>
+  <button id="select" disabled><i data-icon="crop"></i><span>圈选提问</span></button>
+  <button id="toggle" aria-expanded="true"><i data-icon="split"></i><span>互动实验</span></button>
+  <button id="pin" hidden aria-pressed="false" title="在对话中固定阅读器">固定阅读</button>
+</header>
+<div id="pinNotice" hidden role="status"></div>
+<main>
+  <section id="scroll" aria-label="PDF 阅读区"><div id="paper"><div id="content">正在打开笔记…</div><div id="crop" hidden><div id="rect" hidden></div></div></div></section>
+  <aside>
+    <div id="lab">
+      <div class="eyebrow"><button id="example">第 7 页 · 例 10 <i data-icon="chevron"></i></button><button id="reset">重置</button></div>
+      <h1>换个条件，分母怎么变？</h1>
+      <p id="intro">同时掷两枚公平骰子。每格代表一种结果，行是红骰点数，列是白骰点数。</p>
+      <div id="switch"><button id="s" aria-pressed="true">已知点数和为 7</button><button id="t" aria-pressed="false">已知至少一枚是 3</button></div>
+      <div id="matrix" role="img"></div>
+      <div class="legend"><span>已知条件内 <b id="den"></b></span><span>同时满足 <b id="numr"></b></span></div>
+      <label for="sum">点数和<input id="sum" type="range" min="2" max="12" value="7"><output id="target">7</output></label>
+      <div id="result" aria-live="polite"><b id="formula"></b><p id="why"></p></div>
+    </div>
+    <section id="ask">
+      <div id="clip" hidden><button id="inspect"><img id="thumb" alt="查看选区"><span id="clipname"></span></button><button data-icon="x" id="clear" aria-label="移除选区"></button></div>
+      <form><textarea id="q" rows="2" maxlength="1400" aria-label="问题" placeholder="为什么两种条件下的概率不同？"></textarea>
+        <footer><small id="mode">网页预览 · 不发送</small><button id="send" type="submit"><span>预览提问</span><i data-icon="plane"></i></button></footer>
+      </form><div role="status" id="status"></div>
+    </section>
+  </aside>
+</main>
+<div id="hint" hidden>在笔记上拖动，框住想问的部分</div>
+<dialog id="preview"><div class="eyebrow"><b>提问预览</b><button data-icon="x" id="close" aria-label="关闭预览"></button></div>
+<img id="detail" alt="圈选内容" hidden><div id="prompt"></div><p id="notice">本地演示只展示待发内容，未连接 ChatGPT。</p>
+<div id="actions"><button id="edit">继续编辑</button><button id="copy">复制问题文字</button></div></dialog>
+<script>/* JS */</script></body></html>
