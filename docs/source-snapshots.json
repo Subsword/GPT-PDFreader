@@ -13,6 +13,17 @@
         "widget.js",
         "worker.mjs"
       ]
+    },
+    {
+      "tag": "v12.0.0-preview",
+      "source_commit": "33fd85d4c837927e7fe4b92d0b255a0dccd5a152",
+      "exported_core_sha256": "dcfbd4ee40fb443775a9191847dbdb8f395a1548f173f6d3ae2c65577c5936e4",
+      "changed_core_files": [
+        "widget.css",
+        "widget.html",
+        "widget.js",
+        "worker.mjs"
+      ]
     }
   ]
 }

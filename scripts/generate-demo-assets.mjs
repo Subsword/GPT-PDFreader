@@ -68,12 +68,13 @@ function pdf(scenes){
   file+=`trailer\n<< /Size ${offsets.length} /Root 1 0 R >>\nstartxref\n${off}\n%%EOF\n`
   return Buffer.from(file,'ascii')
 }
-export async function generateDemoAssets(client){
-  const scenes=scenarios.map(scene),target=join(client,'pages');await mkdir(target,{recursive:true})
+export async function generateDemoAssets(client,shift=0){
+  const series=[...scenarios.slice(shift),...scenarios.slice(0,shift)]
+  const scenes=series.map(scene),target=join(client,'pages');await mkdir(target,{recursive:true})
   await writeFile(join(client,'notes.pdf'),pdf(scenes))
   for(const [i,s] of scenes.entries()){
     const image=await sharp(svg(s.ops)).webp({lossless:true,effort:3}).toBuffer()
     await writeFile(join(target,`${i+1}.json`),JSON.stringify({page:i+1,width:W,height:H,spans:s.spans,image:image.toString('base64')}))
   }
-  return {doc:{id:1,title:'Six Tiles / Synthetic Probability Workbook',pages:18,toc:scenarios.map(([label],i)=>[label,i+1])},texts:scenes.map(s=>s.text)}
+  return {doc:{id:1,title:'Six Tiles / Synthetic Probability Workbook',pages:18,toc:series.map(([label],i)=>[label,i+1])},texts:scenes.map(s=>s.text)}
 }

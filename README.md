@@ -1,8 +1,8 @@
 # 概率论随读
 
-**V11 · 预发布**　[逐版改动和参考](CHANGELOG.md) · [GitHub Releases](https://github.com/Subsword/probability-chat-plugin/releases)
+**V12 · 预发布**　[逐版改动和参考](CHANGELOG.md) · [GitHub Releases](https://github.com/Subsword/probability-chat-plugin/releases)
 
-阅读时圈选原文，把问题发给当前 ChatGPT 对话。确认有用后再收藏，回顾时读取已保存的解答和原文位置。
+阅读时圈选原文，把问题发给当前 ChatGPT 对话。确认有用后再收藏，回顾时读取已保存的解答和原文位置。书架按大类管理多个 PDF，支持导入和继续阅读。
 
 ## 快速验证
 
@@ -12,10 +12,11 @@
 npm ci
 npm test             # 自动构建合成资料，验证 MCP 和收藏读写
 npm run test:reader  # 无头 Chrome 检查交互与回顾
+npm run test:shelf   # 书架、切书、模拟上传和断点续传
 npm run test:sync    # 版本同步工具的隔离测试
 ```
 
-可选的 `npm run dev` 只向本机提供合成阅读和发问预览。模拟宿主仅接收本地消息，不调用 GPT，不提供生产写入能力。知识库写入通过隔离测试验证。浏览器回归不代表原生 ChatGPT 客户端验收。
+可选的 `npm run dev` 只向本机提供合成阅读和发问预览。模拟宿主仅接收本地消息，不调用 GPT，不提供生产写入能力。知识库写入和 PDF 上传通过隔离测试验证。浏览器回归不代表原生 ChatGPT 客户端验收。
 
 ## 源码结构
 
@@ -23,6 +24,7 @@ npm run test:sync    # 版本同步工具的隔离测试
 - `worker.mjs` 提供 MCP 工具与资源。部署时必须由受信任的宿主提供认证身份，禁止在公开主机直接信任外部请求头。
 - `knowledge.mjs`、`source.js`、`format.mjs` 负责保存、定位及问答渲染。
 - `db/schema.ts` 与 `drizzle/` 维护迁移，先迁移再提供请求。回退时保留已有记录和迁移历史。
+- `library.mjs` 与 `pdf-import.js` 负责书架及 PDF 导入。模拟环境只使用合成样册和内存存储。
 
 ## 版本与资料边界
 

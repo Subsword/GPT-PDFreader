@@ -1,6 +1,6 @@
 {
   "name": "probability-chat-plugin",
-  "version": "11.0.0-preview",
+  "version": "12.0.0-preview",
   "private": true,
   "type": "module",
   "engines": {
@@ -17,7 +17,8 @@
     "test:reader": "node verify.mjs",
     "test:browser": "node tests/demo-browser.mjs",
     "test:sync": "python tests/demo-sync.py",
-    "db:generate": "drizzle-kit generate"
+    "db:generate": "drizzle-kit generate",
+    "test:shelf": "node verify.mjs --shelf"
   },
   "devDependencies": {
     "esbuild": "0.27.7",
@@ -28,6 +29,7 @@
   },
   "dependencies": {
     "katex": "0.19.2",
-    "marked": "18.4.4"
+    "marked": "18.4.4",
+    "pdfjs-dist": "4.10.38"
   }
 }

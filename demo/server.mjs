@@ -24,7 +24,7 @@ const uiFiles = new Map([
 ])
 const assetEnv = {DB:database(),ASSETS:{async fetch(req){
   const path = new URL(req.url).pathname
-  if (!(path === '/notes.pdf' || allowPage.test(path))) return new Response(null,{status:404})
+  if (!(path === '/notes.pdf' || allowPage.test(path) || /^\/books\/(prob2|logic1|phys1)\/([1-9]|1[0-8])\.bin$/.test(path))) return new Response(null,{status:404})
   try {
     const bytes = await readFile(fromRoot('dist/client',path.slice(1)))
     return new Response(req.method === 'HEAD' ? null : bytes, {

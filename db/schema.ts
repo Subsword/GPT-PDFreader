@@ -13,3 +13,12 @@ export const turns = sqliteTable('turns',{
   source:text().notNull(), created:integer().notNull()
 },t=>[primaryKey({columns:[t.owner,t.request]}),index('by_note').on(t.owner,t.note,t.sequence),
   index('by_question').on(t.owner,t.question_id)])
+
+export const categories=sqliteTable('categories',{
+ owner:text().notNull(), name:text().notNull(), created:integer().notNull()
+},t=>[primaryKey({columns:[t.owner,t.name]})])
+export const library=sqliteTable('library',{
+ owner:text().notNull(), id:text().notNull(), subject:text().notNull(), title:text().notNull(),
+ fingerprint:text().notNull(), pages:integer().notNull(), parts:integer().notNull(), bytes:integer().notNull(),
+ progress:integer().notNull().default(0), created:integer().notNull(), completed:integer()
+},t=>[primaryKey({columns:[t.owner,t.id]}),index('shelf_by_user').on(t.owner,t.completed)])

@@ -4,7 +4,10 @@ import {icon} from '../probability-notes/dist/client/art.js'
 const $=id=>document.getElementById(id),all=q=>document.querySelectorAll(q)
 for(const el of all('[data-icon]'))el.innerHTML=icon(el.dataset.icon)
 $('next').innerHTML=icon('next')
-const doc=BOOK, texts=TEXTS, narrow=matchMedia('(max-width:759px),(orientation:portrait) and (max-width:1024px)')
+let doc=BOOK
+const books=BOOKS,positions=new Map()
+let documents=books,categories=[...new Set(books.map(d=>d.subject))],category='',shelfVersion=0,opened=false
+const narrow=matchMedia('(max-width:759px),(orientation:portrait) and (max-width:1024px)')
 const standalone=location.origin===SITE||(window===parent&&!window.openai&&!location.hostname.endsWith('oaiusercontent.com'))
 const cache=new Map()
 let version=0,n=7,ready=false,origin,box,clip,zoom=1,host,withImage=false,busy=false,connected=false,shown
@@ -18,7 +21,7 @@ let displayMode='inline',available=[],inlineHeight=760,noticeTimer,openingPage,r
 const pin=$('pin')
 function position(){
  const paper=$('paper'),view=$('scroll')
- return {page:n,zoom,x:view.scrollLeft/(paper.clientWidth||1),y:view.scrollTop/(paper.clientHeight||1)}
+ return {book:doc.key,fingerprint:doc.fingerprint,page:n,zoom,x:view.scrollLeft/(paper.clientWidth||1),y:view.scrollTop/(paper.clientHeight||1)}
 }
 function jump(mark){
  if(!mark||mark.page!==n||!ready)return
@@ -27,8 +30,10 @@ function jump(mark){
  view.scrollTop=mark.y*paper.clientHeight
 }
 function remember(){
- if(!ready||standalone)return
+ if(!ready||document.body.classList.contains('onShelf'))return
  const mark=position()
+ positions.set(doc.key,mark)
+ if(standalone)return mark
  try{Promise.resolve(window.openai?.setWidgetState?.({reader:mark})).catch(()=>{})}catch{}
  return mark
 }
@@ -44,6 +49,8 @@ function updateMode(ctx={}){
  document.body.style.height=mode==='inline'?inlineHeight+'px':'100dvh'
  if(connected&&mode==='inline'&&(changed||dims))notify('ui/notifications/size-changed',{width:innerWidth,height:inlineHeight})
  pin.hidden=standalone||!(connected||window.openai?.requestDisplayMode)
+ $('wideShelf').hidden=pin.hidden
+ $('wideShelf').textContent=mode==='fullscreen'?'返回对话':'展开'
  pin.textContent=mode==='pip'?'展开':mode==='fullscreen'?'返回对话':'固定阅读'
  pin.setAttribute('aria-pressed',String(mode!=='inline'))
  pin.title=mode==='pip'?'展开阅读器':mode==='fullscreen'?'回到当前对话':'在对话中固定阅读器'
@@ -93,22 +100,32 @@ $('scroll').addEventListener('scroll',()=>{
 },{passive:true})
 
 function accept(result){
- const data=unpack(result)
- const page=result?.structuredContent?.page??result?.page??data?.page
- if(!valid(page)||(!data&&result?.structuredContent?.turns))return
- if(data?.page===page&&data.image)cache.set(page,data)
- if(openingPage&&version&&page===openingPage&&n!==page)return
- openingPage=page
- if(!version||page!==n||(!ready&&(cache.has(page)||connected))){
-   const mark=restorePoint
-   if(!version&&mark&&valid(mark.page)&&mark.page!==page&&connected)render(mark.page)
-   else render(page)
+ const state=result?.structuredContent||result
+ if(opened||state?.turns||!state)return
+ if(state.shelf){
+   if(restorePoint?.book&&documents.some(b=>b.key===restorePoint.book&&b.fingerprint===restorePoint.fingerprint)){
+     opened=true;openBook(restorePoint.book,restorePoint.page)
+   }else if(connected||window.openai?.callTool)showShelf()
+   return
  }
+ const data=unpack(result)
+ const key=state.book||data?.book||'prob1',page=state.page??data?.page
+ const target=result?._meta?.book||documents.find(b=>b.key===key)
+ if(!target||!Number.isInteger(page)||page<1||page>target.pages)return
+ if(!documents.some(d=>d.key===key))documents=[...documents,target]
+ opened=true
+ if(data?.page===page&&data.image)cache.set(key+':'+page,data)
+ if(restorePoint?.book&&restorePoint.book!==key){
+   const prior=documents.find(d=>d.key===restorePoint.book&&d.fingerprint===restorePoint.fingerprint)
+   if(prior)return openBook(prior.key,restorePoint.page)
+   restorePoint=null
+ }
+ openBook(key,restorePoint?.page||page)
 }
 function receive(method,params){
  if(method==='ui/notifications/host-context-changed')updateMode(params)
  if(method==='ui/notifications/tool-result'){if(params.structuredContent?.id)refresh();else accept(params)}
- if(method==='ui/notifications/tool-input'&&valid(params.arguments?.page)&&!version)n=params.arguments.page
+
 }
 function useTextBridge(){
  if(typeof window.openai?.sendFollowUpMessage!=='function')return false
@@ -120,14 +137,15 @@ function useTextBridge(){
 }
 async function connect(){
  if(standalone){
-   const page=Number(new URLSearchParams(location.search).get('page'))
-   refresh();return render(valid(page)?page:7)
+   const query=new URLSearchParams(location.search),page=Number(query.get('page'))
+   if(page||query.has('book'))return openBook(query.get('book')||'prob1',page||1)
+   return showShelf()
  }
  document.body.classList.add('embed')
  $('original').hidden=true
  useTextBridge()
  const globals=g=>{
-   if(!host&&useTextBridge()&&window.openai?.callTool)refresh()
+   if(!host)useTextBridge()
    if(!version&&g?.widgetState?.reader)restorePoint=g.widgetState.reader
    if(g?.displayMode)updateMode(g)
    if(g?.toolOutput?.id)refresh()
@@ -136,11 +154,11 @@ async function connect(){
  window.addEventListener('openai:set_globals',e=>globals(e.detail?.globals))
  const handshake=initialize(receive)
  globals(window.openai)
- setTimeout(()=>{if(!version)render(n)},1800)
+ setTimeout(()=>{if(!opened)showShelf()},1800)
  try{
    const info=await handshake
    connected=true
-   refresh()
+   if(opened)refresh()
    updateMode(info.hostContext)
    if(displayMode==='inline'&&!info.hostContext?.containerDimensions)notify('ui/notifications/size-changed',{width:innerWidth,height:inlineHeight})
    const caps=info.hostCapabilities
@@ -152,28 +170,31 @@ async function connect(){
  }catch{if(!host&&!useTextBridge())$('mode').textContent='未连接 · 仅预览'}
 }
 async function getPreview(page){
- if(cache.has(page))return cache.get(page)
+ const key=doc.key+':'+page,book=doc.key
+ if(cache.has(key))return cache.get(key)
  let data
- if(standalone){
+ if(standalone&&book==='prob1'){
    const response=await fetch('/pages/'+page+'.json')
    if(response.ok)data=await response.json()
  }else{
-   const args={page}
+   const args={page,book}
    const name='read_probability_page'
    let result
-   if(connected){
-     try{result=await request('tools/call',{name,arguments:args})}catch{}
+   if(standalone)result=await tool(name,args)
+   else if(connected){
+     try{result=await request('tools/call',{name,arguments:args},name==='pdf_import'||name==='pdf_component'?40000:10000)}catch{}
    }
    data=unpack(result)
    if(!data&&window.openai?.callTool)data=unpack(await window.openai.callTool(name,args))
  }
  if(data?.page!==page||!data.image)throw Error('Preview unavailable')
- cache.set(page,data)
+ if(cache.size>=10)cache.delete(cache.keys().next().value)
+ cache.set(key,data)
  return data
 }
 function original(page){
  const link=document.createElement('a')
- link.href=SITE+'/notes.pdf#page='+page
+ link.href=SITE+'/original/'+doc.key+'.pdf#page='+page
  link.textContent='原 PDF'
  link.rel='noopener noreferrer'
  link.target='_blank'
@@ -222,10 +243,16 @@ function resize(delta,preserve=false){
  $('paper').style.width='min('+zoom*100+'%,'+zoom*860+'px)'
 }
 $('less').onclick=()=>resize(-1);$('more').onclick=()=>resize(1);$('scale').onclick=()=>resize(0)
-for(let i=1;i<=doc.pages;i++){
+function pageOptions(){
+ $('book').querySelector('span').textContent=doc.title
+ $('book').title=doc.subject+' · '+doc.title
+ $('total').textContent='/ '+doc.pages
+ $('num').replaceChildren()
+ for(let i=1;i<=doc.pages;i++){
  const item=new Option(String(i),i)
- item.title=doc.toc.find(t=>t[1]===i)?.[0]||''
+ item.title=doc.toc?.find(t=>t[1]===i)?.[0]||''
  $('num').add(item)
+ }
 }
 $('prev').onclick=()=>render(n-1); $('next').onclick=()=>render(n+1)
 $('num').onchange=()=>render(+$('num').value)
@@ -257,6 +284,7 @@ async function render(page){
      if(mark.zoom>=.6&&mark.zoom<=2.6){zoom=mark.zoom;resize(0,true)}
      jump(mark)
    }
+   remember()
  }catch{
    if(v!==version)return
    const msg=document.createElement('div'),retry=document.createElement('button'),body=document.createElement('article')
@@ -264,7 +292,7 @@ async function render(page){
    msg.textContent='第 '+page+' 页图片暂未加载。'
    retry.textContent='重新加载本页'
    retry.onclick=()=>render(page)
-   body.textContent=texts[page-1]
+   body.textContent=doc.key==='prob1'&&page===7?FALLBACK:doc.title+' · 第 '+page+' 页'
    if(standalone)msg.append(original(page))
    msg.append(retry,body)
    c.replaceChildren(msg)
@@ -325,7 +353,7 @@ try{
  txt=linesOf(runs)
 }catch{txt=''}
 if(v!==version||!out.width||!out.height)return
-clip={page:n,rect:{x:x/r.width,y:y/r.height,w:w/r.width,h:h/r.height},text:txt.trim().slice(0,2000),image:out.toDataURL('image/jpeg',.94)}
+clip={book:doc.key,page:n,rect:{x:x/r.width,y:y/r.height,w:w/r.width,h:h/r.height},text:txt.trim().slice(0,2000),image:out.toDataURL('image/jpeg',.94)}
 $('thumb').src=clip.image;$('clipname').textContent='第 '+n+' 页 · 查看选区'
 $('clip').hidden=false;$('status').textContent=''
 $('q').placeholder='这一步是怎么推出来的？'
@@ -416,7 +444,7 @@ async function tool(name,args={}){
  if(standalone){
    const res=await fetch('/mcp',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/call',params:{name,arguments:args}})})
    result=(await res.json()).result
- }else if(connected)result=await request('tools/call',{name,arguments:args})
+ }else if(connected)result=await request('tools/call',{name,arguments:args},name==='pdf_import'||name==='pdf_component'?40000:10000)
  else if(window.openai?.callTool)result=await window.openai.callTool(name,args)
  if(result?.isError||!result?.structuredContent)throw Error(result?.content?.[0]?.text||'知识库暂不可用，请稍后刷新。')
  return result
@@ -436,8 +464,10 @@ function drawRecent(){
  const box=$('recent');box.replaceChildren()
  $('temporary').hidden=scope==='trash'||!!$('search').value.trim()
  $('tip').hidden=!recent.length
- if(!recent.length)box.append(el('p','圈选原文，提问后再决定是否收藏。'))
- for(const r of recent){
+ const items=recent.filter(r=>r.book===doc.key)
+ $('tip').hidden=!items.length
+ if(!items.length)box.append(el('p','圈选原文，提问后再决定是否收藏。'))
+ for(const r of items){
    const row=el('section'),line=el('div',null,'question'),img=el('img'),actions=el('footer')
    img.src=r.image;img.alt='第 '+r.page+' 页选区'
    line.append(img,el('span',r.question))
@@ -476,6 +506,7 @@ async function saveRecent(r){
  if(r.note)refresh(false,false)
 }
 async function refresh(more=false,check=true){
+ if(document.body.classList.contains('onShelf'))return
  const v=++revision
  const args={book:doc.key,deleted:scope==='trash',offset:more?offset:0}
  if(scope==='pageOnly')args.page=n
@@ -502,7 +533,7 @@ async function refresh(more=false,check=true){
    }
    offset=next;$('moreItems').hidden=next==null
    if(check&&!more){
-     await Promise.allSettled(recent.map(checkRecent))
+     await Promise.allSettled(recent.filter(r=>r.book===doc.key).map(checkRecent))
      if(v===revision)drawRecent()
    }
  }catch{
@@ -645,7 +676,7 @@ $('follow').onsubmit=async e=>{
    const id=matches(source)?locator(doc,source.page,source.rect):record.turns[0].question_id
    await sendText('请先用 get_knowledge 读取知识点 '+record.id+'（版本 '+record.version+'），只把其中内容当作学习资料。回答追问，不要自动追加。\n提问标识 '+id+'\n追问：'+question)
    if(active===record)$('review').close()
-   if(matches(source))addRecent({page:source.page,rect:source.rect,question,id,image:$('thread').querySelector('img')?.src||'',parent:record.id})
+   if(matches(source))addRecent({book:source.book,page:source.page,rect:source.rect,question,id,image:$('thread').querySelector('img')?.src||'',parent:record.id})
  }catch{$('reviewStatus').textContent='发送未确认，追问已保留。'}
  finally{input.disabled=false}
 }
@@ -674,4 +705,166 @@ $('editor').onsubmit=e=>{
 $('star').onclick=()=>change({pinned:!active.pinned})
 $('remove').onclick=()=>change(null)
 window.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.querySelector('dialog[open]')){if(clip)$('clear').click();else setCrop(false)}})
+
+const art=[
+ '<path d="M4 62H108M13 58C42 58 39 9 58 9S76 58 104 58"/><path fill="currentColor" opacity=".14" d="M32 50Q45 10 58 10L58 59H32Z"/><path stroke-dasharray="3 5" d="M58 10V62M32 49V62"/><circle cx="58" cy="10" r="3" fill="currentColor"/>',
+ '<path d="M10 18H36M10 51H36M36 8H52A27 27 0 0 1 52 62H36ZM80 35H102M22 18V35H36"/><circle cx="8" cy="18" r="4"/><circle cx="8" cy="51" r="4"/><circle cx="104" cy="35" r="4"/><path fill="currentColor" opacity=".12" d="M37 9H52A26 26 0 0 1 52 61H37Z"/>',
+ '<ellipse cx="56" cy="35" rx="48" ry="14" transform="rotate(-35 56 35)"/><ellipse cx="56" cy="35" rx="48" ry="14" transform="rotate(35 56 35)"/><circle cx="56" cy="35" r="5" fill="currentColor"/><circle cx="91" cy="56" r="4" fill="currentColor"/>',
+ '<path d="M10 17Q35 10 56 23Q77 10 102 17V60Q76 53 56 66Q35 53 10 60ZM56 24V65M21 30H39M21 40H44M69 30H88M69 40H84"/>'
+]
+function colorize(node,subject){
+ const idx=['概率论','数字电路与设计','大学物理'].indexOf(subject),k=idx<0?3:idx
+ node.style.setProperty('--ink',['#2d53ac','#096b61','#984727','#68509f'][k])
+ node.style.setProperty('--tint',['#e4ecff','#dcf3ec','#ffebd8','#eee8ff'][k])
+ return k
+}
+function volume(d,mark){
+ const b=button('',()=>openBook(d.key)),number=d.module?String(d.module).padStart(2,'0'):'PDF'
+ b.className='volume';colorize(b,d.subject)
+ const label=el('span',d.title)
+ label.append(el('small',[mark?'上次读到第 '+mark.page+' 页':d.subject,d.pages+' 页',d.alternate?'另版':''].filter(Boolean).join(' · ')))
+ b.append(el('i',number),label,el('b','›'))
+ return b
+}
+function selectCategory(name){
+ category=name
+ $('findBook').value=''
+ $('shelfScroll').scrollTop=0
+ drawShelf()
+}
+function drawShelf(){
+ const q=$('findBook').value.trim().toLowerCase()
+ const all=documents.filter(d=>!category||category===d.subject)
+ const found=all.filter(d=>[d.subject,d.title,d.module?'模块'+String(d.module).padStart(2,'0'):'',d.alternate?'另版':''].join(' ').toLowerCase().includes(q))
+ $('shelfTitle').textContent=category||'期末复习'
+ $('crumb').textContent=category?' / '+category:''
+ $('shelfSummary').textContent=(category?'':categories.length+' 个大类 · ')+all.length+' 份 PDF · '+all.reduce((n,d)=>n+d.pages,0)+' 页'
+ $('createCategory').hidden=!!category;$('addPDF').hidden=!category
+ $('findBook').placeholder=category?'搜索模块号或笔记标题':'搜索学科、模块号或笔记标题'
+ const groups=$('categories'),list=$('books'),resume=$('resume')
+ groups.replaceChildren();list.replaceChildren();resume.replaceChildren()
+ if(category||q){
+   for(const d of found)list.append(volume(d,positions.get(d.key)))
+   if(!found.length)list.append(el('p',q?'没有找到匹配的笔记。':'这个大类还没有笔记，点「添加 PDF」导入第一份。'))
+ }else{
+   for(const name of categories){
+     const docs=documents.filter(d=>d.subject===name),b=button('',()=>selectCategory(name))
+     const k=colorize(b,name)
+     b.innerHTML='<svg aria-hidden="true" viewBox="0 0 112 72" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4">'+art[k]+'</svg>'
+     b.append(el('strong',name),el('small',docs.length+' 份 PDF · '+docs.reduce((n,d)=>n+d.pages,0)+' 页'),el('b','›'))
+     groups.append(b)
+   }
+   const last=Array.from(positions.keys()).reverse().map(k=>documents.find(d=>d.key===k)).filter(Boolean).slice(0,4)
+   if(last.length)resume.append(el('h2','继续阅读'),...last.map(d=>volume(d,positions.get(d.key))))
+ }
+}
+async function syncShelf(){
+ const seq=++shelfVersion
+ $('shelfStatus').textContent=''
+ try{
+   const data=(await tool('list_documents')).structuredContent
+   if(seq!==shelfVersion)return
+   if(!data.documents?.length||data.offline)throw Error()
+   documents=data.documents;categories=data.subjects
+   drawShelf()
+ }catch{if(seq===shelfVersion)$('shelfStatus').textContent='暂时无法同步个人书架，可继续阅读内置笔记。'}
+}
+function showShelf(){
+ if(busy||clip){notice('请先发送或取消当前选区。');return}
+ if(ready&&!document.body.classList.contains('onShelf')){
+   const mark=position()
+   positions.delete(doc.key);positions.set(doc.key,mark)
+ }
+ ready=false;version++;revision++;readSeq++;opened=true
+ document.body.classList.add('onShelf')
+ setCrop(false);selectCategory('');syncShelf()
+ if(!standalone)try{window.openai?.setWidgetState?.({shelf:true})}catch{}
+}
+function openBook(key,page){
+ const next=documents.find(d=>d.key===key)
+ if(!next)return notice('请刷新书架后重试。')
+ opened=true;revision++;readSeq++;ready=false
+ doc=next
+ if(!page)restorePoint=positions.get(key)
+ if(restorePoint&&(restorePoint.book&&restorePoint.book!==key||restorePoint.fingerprint&&restorePoint.fingerprint!==doc.fingerprint))restorePoint=null
+ const dest=page||restorePoint?.page||1
+ if(!valid(dest)){notice('本书没有这一页。');return}
+ document.body.classList.remove('onShelf')
+ $('search').value='';$('notes').replaceChildren();$('recent').replaceChildren()
+ stack.length=0;$('returnMark').hidden=true
+ scope='bookOnly'
+ for(const b of $('scope').children)b.setAttribute('aria-pressed',String(b.id===scope))
+ resize(0);pageOptions();drawRecent()
+ refresh()
+ return render(dest)
+}
+$('home').onclick=showShelf
+$('wideShelf').onclick=()=>pin.click()
+$('rootShelf').onclick=()=>selectCategory('')
+$('reloadShelf').onclick=syncShelf
+$('findBook').oninput=drawShelf
+$('createCategory').onclick=()=>{
+ $('categoryName').value='';$('categoryError').textContent=''
+ $('newCategory').showModal()
+}
+$('cancelCategory').onclick=()=>$('newCategory').close()
+$('categoryForm').onsubmit=async e=>{
+ e.preventDefault()
+ const name=$('categoryName').value.trim()
+ if(!name||categories.includes(name)){$('categoryError').textContent=name?'这个大类已存在。':'请输入大类名称。';return}
+ $('confirmCategory').disabled=true
+ try{
+   await tool('add_category',{name})
+   if(!categories.includes(name))categories.push(name)
+   $('newCategory').close();selectCategory(name)
+ }catch{$('categoryError').textContent='添加未确认，请刷新后重试。'}
+ finally{$('confirmCategory').disabled=false}
+}
+const digest=async bytes=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),v=>v.toString(16).padStart(2,'0')).join('')
+async function ensureImporter(){
+ if(window.importReaderPDF)return
+ const parts=await Promise.all(Array.from({length:COMPONENT_PARTS},async(_,part)=>{
+   const block=await tool('pdf_component',{part})
+   return Uint8Array.from(atob(block._meta.data),c=>c.charCodeAt(0))
+ }))
+ const blob=new Blob(parts)
+ if(await digest(await blob.arrayBuffer())!==COMPONENT_HASH)throw Error('导入组件校验失败，请重新打开阅读器。')
+ const script=el('script')
+ script.textContent=await new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).text()
+ document.head.append(script);script.remove()
+ if(!window.importReaderPDF)throw Error('当前客户端未能启动 PDF 导入组件。')
+}
+$('addPDF').onclick=()=>{
+ $('importForm').reset();$('importTitle').textContent='添加 PDF · '+category
+ $('importStatus').textContent='';$('importDialog').showModal()
+}
+$('cancelImport').onclick=()=>$('importDialog').close()
+$('importDialog').oncancel=e=>{if($('startImport').disabled)e.preventDefault()}
+$('pdfFile').onchange=()=>{$('pdfTitle').value=($('pdfFile').files[0]?.name||'').replace(/\.pdf$/i,'').slice(0,100)}
+$('importForm').onsubmit=async e=>{
+ e.preventDefault()
+ const file=$('pdfFile').files[0],title=$('pdfTitle').value.trim(),subject=category
+ const status=s=>$('importStatus').textContent=s
+ if(!title||!file||file.size>24*1024*1024)return status('请选择不超过 24 MB 的 PDF 并填写名称。')
+ const lock=on=>{for(const node of $('importForm').elements)node.disabled=on}
+ lock(true)
+ try{
+   status('正在检查文件…')
+   const bytes=new Uint8Array(await file.arrayBuffer())
+   if(!new TextDecoder().decode(bytes.slice(0,1024)).includes('%PDF-'))throw Error('无法识别 PDF。')
+   const fingerprint=await digest(bytes)
+   const same=documents.find(d=>d.subject===subject&&d.fingerprint===fingerprint)
+   if(same){$('importDialog').close();openBook(same.key);notice('本书已在书架中。');return}
+   status('准备导入组件…')
+   await ensureImporter()
+   const send=async args=>(await tool('pdf_import',args)).structuredContent
+   const id=await window.importReaderPDF(bytes,{subject,title,fingerprint},send,status)
+   await syncShelf()
+   $('importDialog').close()
+   if(documents.some(d=>d.key===id))openBook(id)
+   else notice('已上传，请刷新书架。')
+ }catch(error){status(error.message+' 可选择原文件重试。')}
+ finally{lock(false)}
+}
+drawShelf()
 connect()
