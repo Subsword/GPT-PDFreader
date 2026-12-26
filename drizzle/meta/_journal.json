@@ -15,6 +15,13 @@
       "when": 1798280924925,
       "tag": "0001_blue_mongu",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1798295768553,
+      "tag": "0002_normal_squadron_supreme",
+      "breakpoints": true
     }
   ]
 }

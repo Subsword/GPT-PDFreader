@@ -4,10 +4,13 @@ export const briefs=builtin.map(({toc,...book})=>book)
 const str={type:'string'},number={type:'integer'}
 const make=(name,description,properties,required,write)=>({
  name,description,inputSchema:{type:'object',properties,required,additionalProperties:false},
- annotations:{readOnlyHint:!write,destructiveHint:false,idempotentHint:true,openWorldHint:false},
+ annotations:{readOnlyHint:!write,destructiveHint:name==='change_shelf',idempotentHint:true,openWorldHint:false},
  _meta:{ui:{visibility:['app']},'openai/widgetAccessible':true}
 })
 export const libraryTools=[
+ make('change_shelf','用户确认后将本人书架中的大类或 PDF 移到回收站，或从中恢复。保留源文件和知识点。',{
+   kind:{type:'string',enum:['category','book']},target:str,action:{type:'string',enum:['remove','restore']}
+ },['kind','target','action'],true),
  make('add_category','仅当用户提交书架分类表单时新增个人大类。',{name:str},['name'],true),
  make('pdf_import','处理用户通过书架选择的私人 PDF，按顺序上传原件和逐页预览。',{
    action:{type:'string',enum:['start','part','finish']},subject:str,title:str,pages:number,bytes:number,fingerprint:str,id:str,index:number,data:str
@@ -23,12 +26,20 @@ const subjects=[...new Set(builtin.map(d=>d.subject))]
 export async function catalog(env,user){
  if(!user||!env.DB)return {items:builtin,subjects,offline:true}
  try{
-   const [extra,docs]=await Promise.all([
+   const [extra,docs,trash]=await Promise.all([
     query(env,user,'SELECT name FROM categories WHERE owner=? ORDER BY created').all(),
-    query(env,user,'SELECT id,subject,title,fingerprint,pages,parts FROM library WHERE owner=? AND completed IS NOT NULL ORDER BY completed DESC').all()
+    query(env,user,'SELECT id,subject,title,fingerprint,pages,parts FROM library WHERE owner=? AND completed IS NOT NULL ORDER BY completed DESC').all(),
+    query(env,user,'SELECT target,kind FROM shelf_trash WHERE owner=? ORDER BY deleted DESC').all()
    ])
-   return {subjects:[...new Set([...subjects,...extra.results.map(c=>c.name)])],
-    items:[...builtin,...docs.results.map(({id,...row})=>({...row,key:id,edition:'v1',uploaded:true,toc:[]}))]}
+   const allSubjects=[...new Set([...subjects,...extra.results.map(c=>c.name)])]
+   const allBooks=[...builtin,...docs.results.map(({id,...row})=>({...row,key:id,edition:'v1',uploaded:true,toc:[]}))]
+   const hidden=(kind,key)=>trash.results.some(row=>row.kind===kind&&row.target===key)
+   const deleted=trash.results.map(({kind,target})=>{
+     const book=kind==='book'&&allBooks.find(b=>b.key===target)
+     return {kind,target,title:book?book.title:target,subject:book?book.subject:undefined}
+   })
+   return {deleted,allBooks,allSubjects,subjects:allSubjects.filter(s=>!hidden('category',s)),
+     items:allBooks.filter(b=>!hidden('category',b.subject)&&!hidden('book',b.key))}
  }catch{return {items:builtin,subjects,offline:true}}
 }
 const encode=bytes=>{
@@ -47,9 +58,25 @@ export async function libraryCall(name,a,env,user,url){
    }
    ensure(env.DB,'书架暂不可用。')
    const q=(sql,...args)=>query(env,user,sql,...args)
+   if(name==='change_shelf'){
+     const {kind,target,action}=a
+     ensure(['category','book'].includes(kind)&&['remove','restore'].includes(action)&&plain(target,64))
+     const current=await catalog(env,user)
+     ensure(!current.offline,'书架暂不可用。')
+     const b=kind==='book'&&current.allBooks.find(item=>item.key===target)
+     ensure(kind==='book'?b:current.allSubjects.includes(target),'书目不存在，请刷新。')
+     if(action==='restore'){
+       ensure(!b||current.subjects.includes(b.subject),'请先恢复所属大类。')
+       await q('DELETE FROM shelf_trash WHERE owner=? AND kind=? AND target=?',kind,target).run()
+     }else{
+       await q('INSERT OR IGNORE INTO shelf_trash(owner,kind,target,deleted) VALUES(?,?,?,?)',kind,target,Date.now()).run()
+     }
+     return result({target,kind,removed:action==='remove'})
+   }
    if(name==='add_category'){
      ensure(plain(a.name,32),'大类名称须为 1 至 32 个字。')
      const label=a.name.trim()
+     ensure(!await q("SELECT target FROM shelf_trash WHERE owner=? AND kind='category' AND target=?",label).first(),'同名大类在回收站，请先恢复。')
      if(!subjects.includes(label))await q('INSERT OR IGNORE INTO categories(owner,name,created) VALUES(?,?,?)',label,Date.now()).run()
      return result({name:label})
    }
@@ -60,7 +87,9 @@ export async function libraryCall(name,a,env,user,url){
      ensure(Number.isInteger(a.pages)&&a.pages>0&&a.pages<=300&&Number.isInteger(a.bytes)&&a.bytes>4&&a.bytes<=24*1024*1024)
      const shelf=await catalog(env,user)
      ensure(shelf.subjects.includes(a.subject),'没有找到这个大类，请刷新书架。')
-     const same=shelf.items.find(d=>d.fingerprint===a.fingerprint&&d.subject===a.subject)
+     ensure(!shelf.offline,'书架暂不可用。')
+     const same=shelf.allBooks.find(d=>d.fingerprint===a.fingerprint&&d.subject===a.subject)
+     ensure(!same||shelf.items.includes(same),'此 PDF 在回收站，请先恢复。')
      if(same)return result({id:same.key,complete:true})
      const code=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(a.subject+'\n'+a.fingerprint))
      const id='u'+Array.from(new Uint8Array(code).slice(0,12),b=>b.toString(16).padStart(2,'0')).join('')

@@ -23,7 +23,7 @@ export async function shelfTest(p,env){
  const other=async(name,args={})=>(await (await request(JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/call',params:{name,arguments:args}}),'other')).json()).result
  await p.setViewportSize({width:1200,height:800})
  await p.goto('https://test.invalid/app')
- await p.locator('#categories button').nth(2).waitFor()
+ await p.locator('#categories .categoryTile').nth(2).waitFor()
  await p.screenshot({path:'outputs/shelf-desktop.png'})
  await p.getByText('数字电路与设计',{exact:true}).click()
  assert.equal(await p.locator('.volume').count(),1)
