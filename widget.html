@@ -18,6 +18,11 @@
     </div>
     <input type="search" id="findBook" placeholder="搜索学科、模块号或笔记标题" aria-label="搜索书架" maxlength="100">
     <div id="shelfStatus" role="status"></div>
+    <section id="firstUse" hidden aria-label="首次使用">
+      <i data-icon="book"></i><h2>把第一份 PDF 放上书架</h2>
+      <p>先添加一个大类，比如「学习笔记」，再进入大类添加 PDF。</p>
+      <button id="firstCategory" class="accent">＋ 添加大类</button>
+    </section>
     <div id="categories"></div>
     <div id="books"></div>
     <div id="resume"></div>
@@ -38,9 +43,9 @@
 </form></dialog>
 <header><button id="home" aria-label="返回书架">书架</button>
   <div id="book"><button id="upCategory" title="返回所属大类" aria-label="返回所属大类"><i data-icon="book"></i></button>
-  <button id="bookName" aria-haspopup="true" aria-controls="switcher" aria-expanded="false"><span>事件与条件概率</span><i></i></button></div>
+  <button id="bookName" aria-haspopup="true" aria-controls="switcher" aria-expanded="false"><span>PDF</span><i></i></button></div>
   <div id="switcher" hidden><small id="subjectLabel"></small><div id="bookChoices"></div></div>
-  <nav><button id="prev" aria-label="上一页" data-icon="back"></button><select id="num" aria-label="跳转到指定页"></select><span id="total">/ 18</span><button id="next" aria-label="下一页" data-icon="chevron"></button></nav>
+  <nav><button id="prev" aria-label="上一页" data-icon="back"></button><select id="num" aria-label="跳转到指定页"></select><span id="total">/ 0</span><button id="next" aria-label="下一页" data-icon="chevron"></button></nav>
   <div id="original"></div>
   <div id="zoom"><button id="less" aria-label="缩小">−</button><button id="scale">100%</button><button id="more" aria-label="放大">+</button></div>
   <button id="select" disabled><i data-icon="crop"></i><span>圈选提问</span></button>

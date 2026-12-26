@@ -2,6 +2,10 @@
 
 V15 为首个正式版。此前版本保留为预发布。
 
+## [V15.1 · 独立部署版](https://github.com/Subsword/probability-chat-plugin/releases/tag/v15.1.0)
+
+新增空书架、独立部署包和 [安装说明](INSTALL.md)。按 ChatGPT Sites 的 Worker、D1、R2 与 MCP 约定配置新实例，沿用 V15 阅读与收藏功能。
+
 ## [V15 · PDF阅读器首个正式版](https://github.com/Subsword/probability-chat-plugin/releases/tag/v15.0.0)
 
 首个正式版，整合多学科书架、圈选提问、知识库浮窗回顾与手势阅读。根据平板使用反馈，将删除入口移到添加按钮右侧，进入删除模式后才显示卡片删除按钮，点「完成」收起。

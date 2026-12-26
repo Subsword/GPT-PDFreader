@@ -1,8 +1,14 @@
 # PDF阅读器
 
-**V15 · 首个正式版**　[逐版改动和参考](CHANGELOG.md) · [GitHub Releases](https://github.com/Subsword/probability-chat-plugin/releases)
+**V15.1 · 独立部署版**　[逐版改动和参考](CHANGELOG.md) · [GitHub Releases](https://github.com/Subsword/probability-chat-plugin/releases)
 
 阅读时圈选原文，把问题发给当前 ChatGPT 对话。确认有用后再收藏，回顾时读取已保存的解答和原文位置。书架按大类管理多个 PDF，支持导入和继续阅读。支持双指缩放、左右滑动翻页、前后页预取和书名下拉切换。点击「删除大类」或「删除 PDF」才显示卡片右下角的删除入口，点「完成」即可收起。
+
+## 安装到自己的 ChatGPT
+
+下载 [PDFReader-v15.1.0-Sites.zip](https://github.com/Subsword/probability-chat-plugin/releases/download/v15.1.0/PDFReader-v15.1.0-Sites.zip)，解压后用自己的 Codex 打开，发送「按照 INSTALL.md 安装到我的 GPT」。需要创建 Sites 和托管插件的权限。详见[安装说明](INSTALL.md)。
+
+部署包使用空书架和独立存储。开发者可执行 `node scripts/prepare-site.mjs ../pdf-reader-starter` 导出同样的干净工程，目标目录须尚不存在。以下命令仅用于开发仓库的合成演示与回归。
 
 ## 快速验证
 
