@@ -22,3 +22,7 @@ export const library=sqliteTable('library',{
  fingerprint:text().notNull(), pages:integer().notNull(), parts:integer().notNull(), bytes:integer().notNull(),
  progress:integer().notNull().default(0), created:integer().notNull(), completed:integer()
 },t=>[primaryKey({columns:[t.owner,t.id]}),index('shelf_by_user').on(t.owner,t.completed)])
+
+export const shelfTrash=sqliteTable('shelf_trash',{
+ owner:text().notNull(), kind:text().notNull(), target:text().notNull(), deleted:integer().notNull()
+},t=>[primaryKey({columns:[t.owner,t.kind,t.target]})])

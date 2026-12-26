@@ -1,8 +1,8 @@
 # PDF阅读器
 
-**V13 · 预发布**　[逐版改动和参考](CHANGELOG.md) · [GitHub Releases](https://github.com/Subsword/probability-chat-plugin/releases)
+**V14 · 预发布**　[逐版改动和参考](CHANGELOG.md) · [GitHub Releases](https://github.com/Subsword/probability-chat-plugin/releases)
 
-阅读时圈选原文，把问题发给当前 ChatGPT 对话。确认有用后再收藏，回顾时读取已保存的解答和原文位置。书架按大类管理多个 PDF，支持导入和继续阅读。
+阅读时圈选原文，把问题发给当前 ChatGPT 对话。确认有用后再收藏，回顾时读取已保存的解答和原文位置。书架按大类管理多个 PDF，支持导入和继续阅读。支持双指缩放、左右滑动翻页、前后页预取和书名下拉切换。
 
 ## 快速验证
 
@@ -13,6 +13,7 @@ npm ci
 npm test             # 自动构建合成资料，验证 MCP 和收藏读写
 npm run test:reader  # 无头 Chrome 检查交互与回顾
 npm run test:shelf   # 书架、切书、模拟上传和断点续传
+npm run test:controls # 手势、预取、导航与删除恢复
 npm run test:sync    # 版本同步工具的隔离测试
 ```
 

@@ -27,10 +27,12 @@ assert((await rpc('server/discover')).capabilities.tools)
 assert.equal((await rpc('server/discover')).serverInfo.title,'PDF阅读器')
 assert(doc.includes('<title>PDF阅读器 · 我的书架</title>'))
 assert(!doc.includes('概率论随读'))
+assert(doc.includes('id="shelfTitle">我的PDF'))
+await rpc('resources/read',{uri:'ui://widget/probability-reader-v13.html'})
 await rpc('resources/read',{uri:'ui://widget/probability-reader-v12.html'})
 const {tools}=await rpc('tools/list')
-assert.equal(tools.length,14)
-assert.deepEqual(tools.filter(t=>!t.annotations.readOnlyHint).map(t=>t.name),['save_knowledge','update_knowledge','delete_knowledge','restore_knowledge','add_category','pdf_import'])
+assert.equal(tools.length,15)
+assert.deepEqual(tools.filter(t=>!t.annotations.readOnlyHint).map(t=>t.name),['save_knowledge','update_knowledge','delete_knowledge','restore_knowledge','change_shelf','add_category','pdf_import'])
 assert(tools.slice(3).every(t=>!t._meta.ui.resourceUri))
 await rpc('resources/read',{uri:'ui://widget/probability-reader-v10.html'})
 await rpc('resources/read',{uri:'ui://widget/probability-reader-v11.html'})
@@ -98,7 +100,8 @@ try{
    if(path.startsWith('/pages/'))return route.fulfill({contentType:'application/json',body:assets(path)})
    return route.fulfill({contentType:'text/html',body:path==='/app'?widget.text:'<!doctype html><meta name="viewport" content="width=device-width"><body style="margin:0"></body>'})
  })
- if(process.argv.includes('--shelf')){await (await import('./tests/shelf.mjs')).shelfTest(p,env);assert.deepEqual(errors,[]);process.exitCode=0}
+ if(process.argv.includes('--controls')){await (await import('./tests/reader-controls.mjs')).controls(p,env);assert.deepEqual(errors,[])}
+ else if(process.argv.includes('--shelf')){await (await import('./tests/shelf.mjs')).shelfTest(p,env);assert.deepEqual(errors,[]);process.exitCode=0}
  else{
  if(!process.argv.includes('--review')){
  for(const width of [390,820,1280]){
@@ -135,10 +138,10 @@ try{
          modes.push(m.params.mode)
          result={mode:type==='reject'?'inline':type==='text'?'fullscreen':m.params.mode}
        }else if(m.method==='tools/call'){
-         if(m.params.name==='list_knowledge')result={isError:true}
+         if(m.params.name==='list_knowledge'||m.params.name==='list_documents')result={isError:true}
          else{
-           if(m.params.name!=='read_probability_page'||m.params.arguments.page!==7)throw Error('Wrong page call')
-           result=preview
+           if(m.params.name!=='read_probability_page')throw Error('Wrong page call')
+           result=m.params.arguments.page===7?preview:{isError:true}
          }
        }else if(m.method==='ui/message'){
          calls.push(m.params.content)

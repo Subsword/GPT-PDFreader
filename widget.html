@@ -6,10 +6,10 @@
   <div id="shelfBar">
     <button id="rootShelf"><i data-icon="book"></i>我的书架</button>
     <span id="crumb"></span>
-    <button id="reloadShelf">刷新</button><button id="wideShelf" hidden>展开</button>
+    <button id="shelfTrash">回收站</button><button id="reloadShelf">刷新</button><button id="wideShelf" hidden>展开</button>
   </div>
   <div id="shelfScroll"><div id="shelfInner">
-    <div class="shelfHeading"><div><h1 id="shelfTitle">期末复习</h1><p id="shelfSummary"></p></div>
+    <div class="shelfHeading"><div><h1 id="shelfTitle">我的PDF</h1><p id="shelfSummary"></p></div>
       <button class="accent" id="createCategory">＋ 添加大类</button>
       <button class="accent" id="addPDF" hidden>＋ 添加 PDF</button>
     </div>
@@ -20,6 +20,9 @@
     <div id="resume"></div>
   </div></div>
 </section>
+<dialog id="removeShelf"><h1 id="deleteTitle"></h1><p id="deleteNote"></p>
+ <footer><button id="cancelDelete">取消</button><button id="moveToBin">移入回收站</button></footer></dialog>
+<dialog id="bin"><div class="eyebrow"><h1>书架回收站</h1><button id="closeBin" aria-label="关闭" data-icon="x"></button></div><div id="recycleList"></div><p id="binError" role="status"></p></dialog>
 <dialog id="newCategory"><form id="categoryForm"><h1>添加大类</h1><input id="categoryName" required maxlength="32" placeholder="例如 高等数学" aria-label="大类名称">
  <p id="categoryError" role="alert"></p><footer><button type="button" id="cancelCategory">取消</button><button class="accent" id="confirmCategory">添加</button></footer>
 </form></dialog>
@@ -31,7 +34,9 @@
  <footer><button type="button" id="cancelImport">取消</button><button class="accent" id="startImport">添加到书架</button></footer>
 </form></dialog>
 <header><button id="home" aria-label="返回书架">书架</button>
-  <b id="book"><i data-icon="book"></i><span>事件与条件概率</span></b>
+  <div id="book"><button id="upCategory" title="返回所属大类" aria-label="返回所属大类"><i data-icon="book"></i></button>
+  <button id="bookName" aria-haspopup="true" aria-controls="switcher" aria-expanded="false"><span>事件与条件概率</span><i></i></button></div>
+  <div id="switcher" hidden><small id="subjectLabel"></small><div id="bookChoices"></div></div>
   <nav><button id="prev" aria-label="上一页" data-icon="back"></button><select id="num" aria-label="跳转到指定页"></select><span id="total">/ 18</span><button id="next" aria-label="下一页" data-icon="chevron"></button></nav>
   <div id="original"></div>
   <div id="zoom"><button id="less" aria-label="缩小">−</button><button id="scale">100%</button><button id="more" aria-label="放大">+</button></div>
