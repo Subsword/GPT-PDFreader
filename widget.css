@@ -219,4 +219,9 @@ header #bookName span{display:block;max-width:26vw;overflow:hidden;white-space:n
  #bookName{font-size:15px}
 }
 @media(max-width:430px){#shelfBar{flex-wrap:wrap}#shelfBar #crumb{display:none}#shelfBar button{font-size:13px}#upCategory svg{width:21px;height:21px}body:not([data-mode=pip]) header #book{flex-basis:calc(100% - 72px)}}
-
+#firstUse{text-align:center;display:grid;justify-items:center;padding:clamp(24px,7vh,72px) 16px;border:1px solid var(--line);border-radius:20px;background:white}
+#firstUse i{border-radius:18px;background:var(--wash);color:var(--blue);padding:16px}
+#firstUse svg{width:30px;height:30px}
+#firstUse h2{font-size:20px;margin:15px 0 6px}
+#firstUse p{color:#52637c;max-width:32em;margin-bottom:20px}
+#firstCategory{min-height:44px;padding:0 20px}

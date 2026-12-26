@@ -59,7 +59,10 @@ export async function knowledge(name,a,db,owner,catalog){
    const all=async(...args)=>(await q(...args).all()).results
    const find=(id,deleted=false)=>q('SELECT '+projection+' FROM notes n WHERE n.owner=? AND n.id=? AND n.deleted IS '+(deleted?'NOT ':'')+'NULL',id).first()
    const topics=async book=>(await all('SELECT DISTINCT topic FROM notes WHERE owner=? AND deleted IS NULL AND book=? ORDER BY topic',book)).map(({topic})=>({topic,aliases:aliases[topic] instanceof Array?aliases[topic]:[]}))
-   if(name==='list_topics')return ok({topics:await topics(a.book||catalog[0].key)})
+   if(name==='list_topics'){
+     const key=a.book||catalog[0]?.key
+     return ok({topics:key?await topics(key):[]})
+   }
    if(name==='list_knowledge'){
      const where=['n.owner=?','n.deleted IS '+(a.deleted?'NOT ':'')+'NULL'],args=[]
      for(const key of ['book','subject','topic'])if(a[key]){where.push('n.'+key+'=?');args.push(a[key])}

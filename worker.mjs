@@ -3,16 +3,16 @@ import {knowledgeTools,knowledge} from './knowledge.mjs'
 const book=BOOK
 const pages=PAGE_TEXT
 const html=WIDGET_HTML
-const uri='ui://widget/probability-reader-v14.html'
-const legacy=['ui://widget/probability-reader-v13.html','ui://widget/probability-reader-v12.html','ui://widget/probability-reader-v11.html','ui://widget/probability-reader-v10.html','ui://widget/probability-reader-v1.html','ui://widget/probability-reader-v2.html','ui://widget/probability-reader-v3.html','ui://widget/probability-reader-v5.html','ui://widget/probability-reader-v6.html','ui://widget/probability-reader-v8.html','ui://widget/probability-reader-v9.html']
+const uri='ui://widget/probability-reader-v15-1.html'
+const legacy=['ui://widget/probability-reader-v14.html','ui://widget/probability-reader-v13.html','ui://widget/probability-reader-v12.html','ui://widget/probability-reader-v11.html','ui://widget/probability-reader-v10.html','ui://widget/probability-reader-v1.html','ui://widget/probability-reader-v2.html','ui://widget/probability-reader-v3.html','ui://widget/probability-reader-v5.html','ui://widget/probability-reader-v6.html','ui://widget/probability-reader-v8.html','ui://widget/probability-reader-v9.html']
 const resource={uri,name:'probability-reader',title:'PDF阅读器 · 我的书架',mimeType:'text/html;profile=mcp-app'}
 const caps={tools:{},resources:{}}
-const identity={name:'probability-reader',title:'PDF阅读器',version:'14.0.0'}
-const inputSchema={type:'object',properties:{book:{type:'string',description:'书目 key，如 prob1、logic12、phys5。先用 list_documents 查找。'},page:{type:'integer',minimum:1,description:'指定页码。只给页码时兼容原概率论模块 01。'}},additionalProperties:false}
+const identity={name:'probability-reader',title:'PDF阅读器',version:'15.1.0'}
+const inputSchema={type:'object',properties:{book:{type:'string',description:'书目标识，请先用 list_documents 查询用户书架。'},page:{type:'integer',minimum:1,description:'指定页码。多本书时请同时指定书目标识。'}},additionalProperties:false}
 const annotations={readOnlyHint:true,destructiveHint:false,openWorldHint:false,idempotentHint:true}
 const display={ui:{resourceUri:uri},'openai/outputTemplate':uri,'openai/toolInvocation/invoking':'正在打开笔记','openai/toolInvocation/invoked':'PDF阅读器'}
 const tools=[
- {name:'open_probability_reader',title:'在对话中打开 PDF阅读器',description:'在 ChatGPT 对话里打开我的PDF 书架。用户说打开阅读器、书架或添加 PDF 时不传任何参数。若指定概率论、大学物理或数字电路某本笔记，先查 list_documents，再传 book 和可选页码。支持固定阅读、圈选、知识库。',inputSchema,annotations,_meta:display},
+ {name:'open_probability_reader',title:'在对话中打开 PDF阅读器',description:'在 ChatGPT 对话里打开我的PDF 书架。用户说打开阅读器、书架或添加 PDF 时不传任何参数。若指定某本 PDF，先查 list_documents，再传 book 和可选页码。支持固定阅读、圈选、知识库。',inputSchema,annotations,_meta:display},
  {name:'read_probability_page',title:'读取笔记内容',description:'供阅读器内部翻页和回答笔记问题使用。需要向用户展示页面时请调用 open_probability_reader。',inputSchema,annotations,_meta:{ui:{visibility:['model','app']},'openai/widgetAccessible':true}},
  {name:'interactive_probability_reader',title:'打开 PDF阅读器',description:'打开书架请不传参数。指定资料时传 book，支持翻页、圈选和知识库回顾。',inputSchema,annotations,_meta:display}
 ]
@@ -34,9 +34,11 @@ async function call(params,env,url,owner){
  if(typeof args!=='object'||Array.isArray(args)||Object.keys(args).some(k=>!['page','book'].includes(k)))return fail('仅支持 book 和 page。')
  const reading=name==='read_probability_page'
  if(!reading&&!Object.keys(args).length)return {structuredContent:{shelf:true},content:[{type:'text',text:'已在对话内打开书架。选择大类和笔记即可阅读。'}]}
- const selected=shelf.items.find(d=>d.key===(args.book??book.key))
+ const key=args.book??book?.key??(shelf.items.length===1?shelf.items[0].key:null)
+ if(!key)return fail(shelf.offline?'书架暂不可用，请稍后重试。':shelf.items.length?'请先从书架选择一本 PDF。':'请先在书架添加大类并导入 PDF。')
+ const selected=shelf.items.find(d=>d.key===key)
  if(!selected)return fail('未找到该书，请在书架中重新选择。')
- const page=args.page===undefined?(args.book?1:7):args.page
+ const page=args.page===undefined?(!args.book&&book?7:1):args.page
  if(!Number.isInteger(page)||page<1||page>selected.pages)return fail('请指定 1 至 '+selected.pages+' 的整数页码。')
  try{
    const preview=await loadPage(env,url,owner,selected,page)
@@ -58,6 +60,7 @@ export default {async fetch(req,env){
        if(d)return original(env,url,owner,d)
      }
      if(url.pathname==='/')return new Response(req.method==='GET'?html:null,{headers:{'Content-Type':'text/html; charset=utf-8'}})
+     if(!book)return new Response(null,{status:404})
      const match=/^\/page\/([1-9]|1[0-8])\.webp$/.exec(url.pathname)
      if(match){
        const asset=await env.ASSETS.fetch(new Request(new URL('/pages/'+match[1]+'.json',url)))

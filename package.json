@@ -1,6 +1,6 @@
 {
   "name": "probability-chat-plugin",
-  "version": "15.0.0",
+  "version": "15.1.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -19,7 +19,8 @@
     "test:sync": "python tests/demo-sync.py",
     "db:generate": "drizzle-kit generate",
     "test:shelf": "node verify.mjs --shelf",
-    "test:controls": "node verify.mjs --controls"
+    "test:controls": "node verify.mjs --controls",
+    "prepare:site": "node scripts/prepare-site.mjs"
   },
   "devDependencies": {
     "esbuild": "0.27.7",

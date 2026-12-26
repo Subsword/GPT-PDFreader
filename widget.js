@@ -12,7 +12,7 @@ const standalone=location.origin===SITE||(window===parent&&!window.openai&&!loca
 const cache=new Map(),inflight=new Map()
 let prefetchTimer,trashEntries=[],shelfAction,deleting=false
 let version=0,n=7,ready=false,origin,box,clip,zoom=1,host,withImage=false,busy=false,connected=false,shown
-const valid=p=>Number.isInteger(p)&&p>=1&&p<=doc.pages
+const valid=p=>Number.isInteger(p)&&p>=1&&p<=doc?.pages
 function unpack(result){
  const layout=result?._meta?.preview
  const image=layout?.image||result?.content?.find(block=>block.type==='image'&&block.mimeType==='image/webp')?.data
@@ -111,7 +111,7 @@ function accept(result){
    return
  }
  const data=unpack(result)
- const key=state.book||data?.book||'prob1',page=state.page??data?.page
+ const key=state.book||data?.book||books[0]?.key,page=state.page??data?.page
  const target=result?._meta?.book||documents.find(b=>b.key===key)
  if(!target||!Number.isInteger(page)||page<1||page>target.pages)return
  if(!documents.some(d=>d.key===key))documents=[...documents,target]
@@ -140,7 +140,11 @@ function useTextBridge(){
 async function connect(){
  if(standalone){
    const query=new URLSearchParams(location.search),page=Number(query.get('page'))
-   if(page||query.has('book'))return openBook(query.get('book')||'prob1',page||1)
+   if(page||query.has('book')){
+     if(!books.length)await syncShelf()
+     const key=query.get('book')||books[0]?.key||(documents.length===1?documents[0].key:null)
+     if(key&&documents.some(d=>d.key===key))return openBook(key,page||1)
+   }
    return showShelf()
  }
  document.body.classList.add('embed')
@@ -160,7 +164,7 @@ async function connect(){
  try{
    const info=await handshake
    connected=true
-   if(opened)refresh()
+   if(opened){if(document.body.classList.contains('onShelf'))syncShelf();else refresh()}
    updateMode(info.hostContext)
    if(displayMode==='inline'&&!info.hostContext?.containerDimensions)notify('ui/notifications/size-changed',{width:innerWidth,height:inlineHeight})
    const caps=info.hostCapabilities
@@ -771,11 +775,16 @@ function drawShelf(){
  $('shelfTitle').textContent=category||'我的PDF'
  $('crumb').textContent=category?' / '+category:''
  $('shelfSummary').textContent=(category?'':categories.length+' 个大类 · ')+all.length+' 份 PDF · '+all.reduce((n,d)=>n+d.pages,0)+' 页'
- $('createCategory').hidden=!!category;$('addPDF').hidden=!category
+ $('addPDF').hidden=!category
  $('deleteMode').disabled=category?!all.length:!categories.length
  if($('deleteMode').disabled)deleting=false
  $('deleteMode').setAttribute('aria-pressed',String(deleting))
  $('deleteLabel').textContent=deleting?'完成':category?'删除 PDF':'删除大类'
+ const empty=!category&&!categories.length&&!documents.length
+ $('firstUse').hidden=!empty
+ $('deleteMode').hidden=empty
+ $('findBook').hidden=empty
+ $('createCategory').hidden=!!category||empty
  $('findBook').placeholder=category?'搜索模块号或笔记标题':deleting?'搜索大类':'搜索学科、模块号或笔记标题'
  const groups=$('categories'),list=$('books'),resume=$('resume')
  groups.replaceChildren();list.replaceChildren();resume.replaceChildren()
@@ -809,7 +818,7 @@ async function syncShelf(){
    if($('bin').open)showBin()
    documents=data.documents;categories=data.subjects
    drawShelf();return true
- }catch{if(seq===shelfVersion)$('shelfStatus').textContent='暂时无法同步个人书架，可继续阅读内置笔记。'}
+ }catch{if(seq===shelfVersion)$('shelfStatus').textContent=books.length?'暂时无法同步个人书架，可继续阅读内置笔记。':'书架未连接，请在 ChatGPT 中打开阅读器并刷新。'}
 }
 function showShelf(subject=''){
  closeMenu()
@@ -856,6 +865,7 @@ $('createCategory').onclick=()=>{
  $('categoryName').value='';$('categoryError').textContent=''
  $('newCategory').showModal()
 }
+$('firstCategory').onclick=()=>$('createCategory').click()
 $('cancelCategory').onclick=()=>$('newCategory').close()
 $('categoryForm').onsubmit=async e=>{
  e.preventDefault()
