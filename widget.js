@@ -388,7 +388,7 @@ function preview(){
  $('detail').hidden=!clip
  if(clip)$('detail').src=clip.image
  $('prompt').textContent=compose(!host||withImage)
- $('notice').textContent=!host?'此处只预览。请在 ChatGPT 对话中使用「概率论随读」打开阅读器。':withImage?'点击发送后会将选区和问题交给当前对话。':'当前对话仅支持文字，截图不会发送。'
+ $('notice').textContent=!host?'此处只预览。请在 ChatGPT 对话中打开「PDF阅读器」。':withImage?'点击发送后会将选区和问题交给当前对话。':'当前对话仅支持文字，截图不会发送。'
  $('copy').textContent='复制问题文字'
  $('preview').showModal()
 }
