@@ -1,4 +1,4 @@
-# 概率论随读（Probability Reader）
+# ChatGPT PDF阅读器（ChatGPT PDF Reader）
 
 面向期末复习的 ChatGPT 对话内 PDF 阅读器。阅读时圈选原文、公式或图示，在 GPT 原生回答浮窗查看解释，收起后继续读。
 
