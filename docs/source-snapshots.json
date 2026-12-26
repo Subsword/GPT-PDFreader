@@ -45,6 +45,16 @@
         "widget.js",
         "worker.mjs"
       ]
+    },
+    {
+      "tag": "v15.0.0",
+      "source_commit": "5ce9ae4dea5e1b6d4942226e621806e9d4803944",
+      "exported_core_sha256": "87393b9c449451a2bf73fedb198faba7d39a46cd2329206b94cf1691d0e1d71e",
+      "changed_core_files": [
+        "widget.css",
+        "widget.html",
+        "widget.js"
+      ]
     }
   ]
 }

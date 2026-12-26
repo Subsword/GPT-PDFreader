@@ -27,7 +27,15 @@ export async function reviewTest(p,env){
  await p.locator('#more').click()
  await p.locator('#scroll').evaluate(s=>{s.scrollTop=344;s.scrollLeft=25})
  const before=await p.locator('#scroll').evaluate(s=>[s.scrollLeft,s.scrollTop])
+ // The list already contains the matching entry before the debounced search.
+ // Wait for its response so a stale search cannot race the later undo action.
+ const searched=p.waitForResponse(res=>{
+   if(!res.url().endsWith('/mcp'))return false
+   const {params}=res.request().postDataJSON()
+   return params?.name==='list_knowledge'&&params.arguments?.query==='分母'
+ })
  await p.locator('#search').fill('分母')
+ await searched
  await p.locator('#notes .entry').click()
  await p.locator('#thread img').waitFor()
  assert.equal(await p.locator('#num').inputValue(),'7')
@@ -59,5 +67,5 @@ export async function reviewTest(p,env){
  await p.locator('#back').click()
  await p.locator('#select:enabled').waitFor()
  DB.close()
- console.log('PASS: private page 15 -> 7, original screenshot, formula, table, return to zoom/scroll, pin, undo, narrow drawer')
+ console.log('PASS: synthetic page 15 -> 7, original screenshot, formula, table, return to zoom/scroll, pin, undo, narrow drawer')
 }

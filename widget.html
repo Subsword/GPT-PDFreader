@@ -10,8 +10,11 @@
   </div>
   <div id="shelfScroll"><div id="shelfInner">
     <div class="shelfHeading"><div><h1 id="shelfTitle">我的PDF</h1><p id="shelfSummary"></p></div>
-      <button class="accent" id="createCategory">＋ 添加大类</button>
-      <button class="accent" id="addPDF" hidden>＋ 添加 PDF</button>
+      <div class="shelfActions">
+        <button class="accent" id="createCategory">＋ 添加大类</button>
+        <button class="accent" id="addPDF" hidden>＋ 添加 PDF</button>
+        <button id="deleteMode" aria-pressed="false"><span id="deleteLabel">删除大类</span></button>
+      </div>
     </div>
     <input type="search" id="findBook" placeholder="搜索学科、模块号或笔记标题" aria-label="搜索书架" maxlength="100">
     <div id="shelfStatus" role="status"></div>
