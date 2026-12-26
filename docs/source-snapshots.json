@@ -24,6 +24,16 @@
         "widget.js",
         "worker.mjs"
       ]
+    },
+    {
+      "tag": "v13.0.0-preview",
+      "source_commit": "212a22d160ab0b7414d72c009d5a088fc02c6c95",
+      "exported_core_sha256": "1d640350c446191981fb09343053ead4f778fb07b5a335265e3ddb6299dd2ad9",
+      "changed_core_files": [
+        "widget.html",
+        "widget.js",
+        "worker.mjs"
+      ]
     }
   ]
 }

@@ -3,18 +3,18 @@ import {knowledgeTools,knowledge} from './knowledge.mjs'
 const book=BOOK
 const pages=PAGE_TEXT
 const html=WIDGET_HTML
-const uri='ui://widget/probability-reader-v12.html'
-const legacy=['ui://widget/probability-reader-v11.html','ui://widget/probability-reader-v10.html','ui://widget/probability-reader-v1.html','ui://widget/probability-reader-v2.html','ui://widget/probability-reader-v3.html','ui://widget/probability-reader-v5.html','ui://widget/probability-reader-v6.html','ui://widget/probability-reader-v8.html','ui://widget/probability-reader-v9.html']
-const resource={uri,name:'probability-reader',title:'期末复习书架',mimeType:'text/html;profile=mcp-app'}
+const uri='ui://widget/probability-reader-v13.html'
+const legacy=['ui://widget/probability-reader-v12.html','ui://widget/probability-reader-v11.html','ui://widget/probability-reader-v10.html','ui://widget/probability-reader-v1.html','ui://widget/probability-reader-v2.html','ui://widget/probability-reader-v3.html','ui://widget/probability-reader-v5.html','ui://widget/probability-reader-v6.html','ui://widget/probability-reader-v8.html','ui://widget/probability-reader-v9.html']
+const resource={uri,name:'probability-reader',title:'PDF阅读器 · 我的书架',mimeType:'text/html;profile=mcp-app'}
 const caps={tools:{},resources:{}}
-const identity={name:'probability-reader',version:'12.0.0'}
+const identity={name:'probability-reader',title:'PDF阅读器',version:'13.0.0'}
 const inputSchema={type:'object',properties:{book:{type:'string',description:'书目 key，如 prob1、logic12、phys5。先用 list_documents 查找。'},page:{type:'integer',minimum:1,description:'指定页码。只给页码时兼容原概率论模块 01。'}},additionalProperties:false}
 const annotations={readOnlyHint:true,destructiveHint:false,openWorldHint:false,idempotentHint:true}
-const display={ui:{resourceUri:uri},'openai/outputTemplate':uri,'openai/toolInvocation/invoking':'正在打开笔记','openai/toolInvocation/invoked':'互动阅读器'}
+const display={ui:{resourceUri:uri},'openai/outputTemplate':uri,'openai/toolInvocation/invoking':'正在打开笔记','openai/toolInvocation/invoked':'PDF阅读器'}
 const tools=[
- {name:'open_probability_reader',title:'在对话中打开笔记',description:'在 ChatGPT 对话里打开期末复习书架。用户说打开阅读器、书架或添加 PDF 时不传任何参数。若指定概率论、大学物理或数字电路某本笔记，先查 list_documents，再传 book 和可选页码。支持固定阅读、圈选、知识库。',inputSchema,annotations,_meta:display},
+ {name:'open_probability_reader',title:'在对话中打开 PDF阅读器',description:'在 ChatGPT 对话里打开期末复习书架。用户说打开阅读器、书架或添加 PDF 时不传任何参数。若指定概率论、大学物理或数字电路某本笔记，先查 list_documents，再传 book 和可选页码。支持固定阅读、圈选、知识库。',inputSchema,annotations,_meta:display},
  {name:'read_probability_page',title:'读取笔记内容',description:'供阅读器内部翻页和回答笔记问题使用。需要向用户展示页面时请调用 open_probability_reader。',inputSchema,annotations,_meta:{ui:{visibility:['model','app']},'openai/widgetAccessible':true}},
- {name:'interactive_probability_reader',title:'打开互动阅读器',description:'打开书架请不传参数。指定资料时传 book，支持翻页、圈选和知识库回顾。',inputSchema,annotations,_meta:display}
+ {name:'interactive_probability_reader',title:'打开 PDF阅读器',description:'打开书架请不传参数。指定资料时传 book，支持翻页、圈选和知识库回顾。',inputSchema,annotations,_meta:display}
 ]
 const json=(obj,status=200)=>Response.json(obj,{status,headers:{'Cache-Control':'private, no-store'}})
 const fail=message=>({isError:true,content:[{type:'text',text:message}]})

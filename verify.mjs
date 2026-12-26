@@ -24,6 +24,10 @@ const rpc=async(method,params={})=>{
 }
 await rpc('resources/read',{uri:'ui://widget/probability-reader-v6.html'})
 assert((await rpc('server/discover')).capabilities.tools)
+assert.equal((await rpc('server/discover')).serverInfo.title,'PDF阅读器')
+assert(doc.includes('<title>PDF阅读器 · 我的书架</title>'))
+assert(!doc.includes('概率论随读'))
+await rpc('resources/read',{uri:'ui://widget/probability-reader-v12.html'})
 const {tools}=await rpc('tools/list')
 assert.equal(tools.length,14)
 assert.deepEqual(tools.filter(t=>!t.annotations.readOnlyHint).map(t=>t.name),['save_knowledge','update_knowledge','delete_knowledge','restore_knowledge','add_category','pdf_import'])

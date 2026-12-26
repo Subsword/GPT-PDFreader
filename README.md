@@ -1,6 +1,6 @@
-# 概率论随读
+# PDF阅读器
 
-**V12 · 预发布**　[逐版改动和参考](CHANGELOG.md) · [GitHub Releases](https://github.com/Subsword/probability-chat-plugin/releases)
+**V13 · 预发布**　[逐版改动和参考](CHANGELOG.md) · [GitHub Releases](https://github.com/Subsword/probability-chat-plugin/releases)
 
 阅读时圈选原文，把问题发给当前 ChatGPT 对话。确认有用后再收藏，回顾时读取已保存的解答和原文位置。书架按大类管理多个 PDF，支持导入和继续阅读。
 
