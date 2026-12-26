@@ -1,1 +1,26 @@
-{"name":"probability-chat-plugin","type":"module","private":true,"scripts":{"build":"node build.mjs","test":"node verify.mjs"}}
+{
+  "name": "probability-chat-plugin",
+  "version": "10.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "build": "node build.mjs --demo",
+    "build:demo": "node build.mjs --demo",
+    "build:private": "node build.mjs --private",
+    "dev": "npm run build:demo && node demo/server.mjs",
+    "start:demo": "node demo/server.mjs",
+    "test": "node verify.mjs",
+    "test:demo": "node verify.mjs",
+    "test:reader": "node verify.mjs --browser",
+    "test:browser": "node tests/demo-browser.mjs",
+    "test:sync": "python tests/demo-sync.py"
+  },
+  "devDependencies": {
+    "esbuild": "0.27.7",
+    "playwright-core": "1.66.1",
+    "sharp": "0.34.5"
+  }
+}
