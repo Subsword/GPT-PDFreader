@@ -1,6 +1,6 @@
 {
   "name": "probability-chat-plugin",
-  "version": "14.0.0-preview",
+  "version": "15.0.0",
   "private": true,
   "type": "module",
   "engines": {

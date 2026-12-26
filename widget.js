@@ -10,7 +10,7 @@ let documents=books,categories=[...new Set(books.map(d=>d.subject))],category=''
 const narrow=matchMedia('(max-width:759px),(orientation:portrait) and (max-width:1024px)')
 const standalone=location.origin===SITE||(window===parent&&!window.openai&&!location.hostname.endsWith('oaiusercontent.com'))
 const cache=new Map(),inflight=new Map()
-let prefetchTimer,trashEntries=[],shelfAction
+let prefetchTimer,trashEntries=[],shelfAction,deleting=false
 let version=0,n=7,ready=false,origin,box,clip,zoom=1,host,withImage=false,busy=false,connected=false,shown
 const valid=p=>Number.isInteger(p)&&p>=1&&p<=doc.pages
 function unpack(result){
@@ -752,7 +752,13 @@ function volume(d,mark){
  b.append(el('i',number),label,el('b','›'))
  return b
 }
+$('deleteMode').onclick=()=>{
+ deleting=!deleting
+ if(!category)$('findBook').value=''
+ drawShelf()
+}
 function selectCategory(name){
+ deleting=false
  category=name
  $('findBook').value=''
  $('shelfScroll').scrollTop=0
@@ -766,14 +772,19 @@ function drawShelf(){
  $('crumb').textContent=category?' / '+category:''
  $('shelfSummary').textContent=(category?'':categories.length+' 个大类 · ')+all.length+' 份 PDF · '+all.reduce((n,d)=>n+d.pages,0)+' 页'
  $('createCategory').hidden=!!category;$('addPDF').hidden=!category
- $('findBook').placeholder=category?'搜索模块号或笔记标题':'搜索学科、模块号或笔记标题'
+ $('deleteMode').disabled=category?!all.length:!categories.length
+ if($('deleteMode').disabled)deleting=false
+ $('deleteMode').setAttribute('aria-pressed',String(deleting))
+ $('deleteLabel').textContent=deleting?'完成':category?'删除 PDF':'删除大类'
+ $('findBook').placeholder=category?'搜索模块号或笔记标题':deleting?'搜索大类':'搜索学科、模块号或笔记标题'
  const groups=$('categories'),list=$('books'),resume=$('resume')
  groups.replaceChildren();list.replaceChildren();resume.replaceChildren()
- if(category||q){
+ if(category||q&&!deleting){
    for(const d of found)list.append(removable(volume(d,positions.get(d.key)),'book',d.key,d.title))
    if(!found.length)list.append(el('p',q?'没有找到匹配的笔记。':'这个大类还没有笔记，点「添加 PDF」导入第一份。'))
  }else{
    for(const name of categories){
+     if(q&&!name.toLowerCase().includes(q))continue
      const docs=documents.filter(d=>d.subject===name),b=button('',()=>selectCategory(name))
      const k=colorize(b,name)
      b.innerHTML='<svg aria-hidden="true" viewBox="0 0 112 72" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4">'+art[k]+'</svg>'
@@ -781,8 +792,9 @@ function drawShelf(){
      b.className='categoryTile'
      groups.append(removable(b,'category',name,name))
    }
+   if(q&&!groups.childElementCount)groups.append(el('p','没有找到匹配的大类。'))
    const last=Array.from(positions.keys()).reverse().map(k=>documents.find(d=>d.key===k)).filter(Boolean).slice(0,4)
-   if(last.length)resume.append(el('h2','继续阅读'),...last.map(d=>volume(d,positions.get(d.key))))
+   if(!deleting&&last.length)resume.append(el('h2','继续阅读'),...last.map(d=>volume(d,positions.get(d.key))))
  }
 }
 async function syncShelf(){
@@ -793,7 +805,7 @@ async function syncShelf(){
    if(seq!==shelfVersion)return
    if(!Array.isArray(data.documents)||data.offline)throw Error()
    trashEntries=response._meta?.deleted||[]
-   if(category&&!data.subjects.includes(category))category=''
+   if(category&&!data.subjects.includes(category)){category='';deleting=false}
    if($('bin').open)showBin()
    documents=data.documents;categories=data.subjects
    drawShelf();return true
@@ -906,6 +918,7 @@ $('importForm').onsubmit=async e=>{
 }
 
 function removable(node,kind,target,title){
+ if(!deleting)return node
  const wrapper=el('div',null,'shelfItem')
  const remove=button('删除',()=>{
    shelfAction={kind,target,action:'remove'}

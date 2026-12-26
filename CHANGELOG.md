@@ -1,86 +1,27 @@
-# 版本记录
+# PDF阅读器 · 版本记录
 
-## V14 · 双指缩放、滑动翻页与快速切书
+V15 为首个正式版。此前版本保留为预发布。
 
-预发布　·　`v14.0.0-preview`　·　对应原工程提交 `9697b02fbe6b`
+## [V15 · PDF阅读器首个正式版](https://github.com/Subsword/probability-chat-plugin/releases/tag/v15.0.0)
 
-### 本版变化
+首个正式版，整合多学科书架、圈选提问、知识库浮窗回顾与手势阅读。根据平板使用反馈，将删除入口移到添加按钮右侧，进入删除模式后才显示卡片删除按钮，点「完成」收起。
 
-- 阅读器支持双指缩放、左右滑动翻页。放大时优先平移，圈选时避免误翻页。空闲时预取前后各两页，复用进行中的请求和近期页面。
-- 「书架」回首页，书本图标回当前大类，点击书名展开同类 PDF，标出正在阅读的文件。保留「我的书架」，把首页标题改为「我的PDF」。
-- 加入大类和 PDF 的软删除、确认、撤销与回收站，新增 shelf_trash。恢复大类时保留之前单独删除的 PDF 状态。此版卡片常显删除按钮。
+## [V14 · 双指缩放、滑动翻页与快速切书](https://github.com/Subsword/probability-chat-plugin/releases/tag/v14.0.0-preview)
 
-### 参考与依赖
+新增双指缩放、左右滑动翻页、前后各两页预取和书架回收站，首页标题改为「我的PDF」。参考项目方提供的菜单示意图，点书名即可切换同一大类下的 PDF。
 
-书名下拉菜单参照项目方提供的界面示意图，交互来自阅读器改动清单。手势与预取使用浏览器原生事件和缓存逻辑，未引入新手势库。
+## [V13 · 统一 PDF阅读器名称](https://github.com/Subsword/probability-chat-plugin/releases/tag/v13.0.0-preview)
 
-### 验证范围
+将阅读器标题、工具显示名和入口提示统一为「PDF阅读器」。保留原有工具名和历史卡片入口，已有收藏继续可用。
 
-合成数据验证第 3 页预取第 1、2、4、5 页、双向翻页、双指缩放、切书及回收站恢复。原插件平板上另有双触点缩放记录。
+## [V12 · 多学科书架与 PDF 导入](https://github.com/Subsword/probability-chat-plugin/releases/tag/v12.0.0-preview)
 
-GitHub 提供脱敏源码、迁移与合成测试。未附带真实书目、PDF、部署配置或用户记录。发布此版本不会部署私人插件。
+新增多学科书架，可添加大类、导入 PDF、切书和继续阅读，收藏按书目区分。使用 Mozilla [PDF.js](https://github.com/mozilla/pdf.js) 生成页面预览和文字层。
 
-## V13 · 统一 PDF阅读器名称
+## [V11 · 个人知识库与浮窗回顾](https://github.com/Subsword/probability-chat-plugin/releases/tag/v11.0.0-preview)
 
-预发布　·　`v13.0.0-preview`　·　对应原工程提交 `212a22d160ab`
+右侧互动实验换成个人知识库，可以先提问再收藏，点开已存解答就能回到原文。按[知识库一期方案](https://github.com/Subsword/probability-chat-plugin/blob/v11.0.0-preview/docs/phase1.md)实现，使用 [Marked](https://github.com/markedjs/marked) 和 [KaTeX](https://github.com/KaTeX/KaTeX) 展示文字与公式，用 [Drizzle](https://github.com/drizzle-team/drizzle-orm) 管理数据结构。
 
-### 本版变化
+## 协作基线
 
-- 面向多学科阅读统一页面标题、预览提示、工具显示名和打开说明。默认入口仍进入书架。
-- 保留旧工具名、历史资源 URI 和书目标识，已有收藏与原阅读入口继续沿用。此版没有修改知识库结构。
-- 此时书架内页标题仍为「期末复习」。「我的PDF」在 V14 落地。GitHub 仓库地址保持不变。
-
-### 参考与依赖
-
-依据产品更名要求，沿用 V12 的实现和依赖。本版差异未引入新的第三方库。
-
-### 验证范围
-
-合成书目、标题与工具元数据检查，兼容旧版资源读取。未单独复测各平台的应用商店展示名称。
-
-GitHub 提供脱敏源码、迁移与合成测试。未附带真实书目、PDF、部署配置或用户记录。发布此版本不会部署私人插件。
-
-## V12 · 多学科书架与 PDF 导入
-
-预发布　·　`v12.0.0-preview`　·　对应原工程提交 `33fd85d4c837`
-
-### 本版变化
-
-- 打开阅读器默认进入书架。可按大类浏览、检索和切换 PDF，继续上次在当前会话中的阅读。传入旧页码的入口仍指向原书。
-- 支持添加大类、导入 PDF、分片续传和逐页预览。设置单份 24 MB、300 页的导入上限。知识点按书目区分，同一页码不会串到其他书。
-- 新增 categories、library 与对象存储接口。原站点的内置书目和课程资料不随源码分发，协作版改用四本合成样册测试。
-
-### 参考与依赖
-
-基于 V11 的来源定位与知识库。导入组件使用 Mozilla [PDF.js](https://github.com/mozilla/pdf.js) 的 pdfjs-dist 4.10.38 渲染页面、提取文字，按需加载组件。
-
-### 验证范围
-
-合成书目的逐页读取，模拟中断续传、原件回读和账号隔离。原插件有安卓平板切书及文件选择记录，未据此认定真机上传端到端通过。
-
-GitHub 提供脱敏源码、迁移与合成测试。未附带真实书目、PDF、部署配置或用户记录。发布此版本不会部署私人插件。
-
-## V11 · 个人知识库与浮窗回顾
-
-预发布　·　`v11.0.0-preview`　·　对应原工程提交 `f92c0118e16b`
-
-### 本版变化
-
-- 右侧互动实验换成知识库。先提问，再决定是否收藏。阅读器在本次会话中暂存最近 5 条提问，只有明确收藏的问答才进入知识库。
-- 新增本页与本书筛选、主题与标签、置顶、编辑、选择性追加追问、回收站与恢复。回顾浮窗直接展示已存解答，能定位原文选区，再回到原来的阅读位置。
-- 服务端按用户隔离数据，校验文档指纹、页码、选区与记录版本。用提问标识防止重试产生重复收藏。数据库新增 notes 和 turns。
-
-### 参考与依赖
-
-源自仓库内的[第一期执行文档](https://github.com/Subsword/probability-chat-plugin/blob/v11.0.0-preview/docs/phase1.md)。用 [Marked](https://github.com/markedjs/marked) 解析 Markdown，用 [KaTeX](https://github.com/KaTeX/KaTeX) 输出数学公式，用 [Drizzle](https://github.com/drizzle-team/drizzle-orm) 管理表结构与迁移。
-
-### 验证范围
-
-合成 18 页的 MCP、知识库读写与权限测试，Chrome 下的圈选、发送重试、回顾与原位返回。原插件有安卓平板跨对话读回记录，未验证第二台实体设备。
-
-GitHub 提供脱敏源码、迁移与合成测试。未附带真实书目、PDF、部署配置或用户记录。发布此版本不会部署私人插件。
-
-## 更早的协作版本
-
-- [V10.1 · 合成 Demo 及版本同步](docs/demo-validation.md)
-- [V10 · 源码基线](docs/release-v10.md)
+[V10.1 独立演示](docs/demo-validation.md) · [V10 源码基线](docs/release-v10.md)

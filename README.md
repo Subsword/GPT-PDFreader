@@ -1,8 +1,8 @@
 # PDF阅读器
 
-**V14 · 预发布**　[逐版改动和参考](CHANGELOG.md) · [GitHub Releases](https://github.com/Subsword/probability-chat-plugin/releases)
+**V15 · 首个正式版**　[逐版改动和参考](CHANGELOG.md) · [GitHub Releases](https://github.com/Subsword/probability-chat-plugin/releases)
 
-阅读时圈选原文，把问题发给当前 ChatGPT 对话。确认有用后再收藏，回顾时读取已保存的解答和原文位置。书架按大类管理多个 PDF，支持导入和继续阅读。支持双指缩放、左右滑动翻页、前后页预取和书名下拉切换。
+阅读时圈选原文，把问题发给当前 ChatGPT 对话。确认有用后再收藏，回顾时读取已保存的解答和原文位置。书架按大类管理多个 PDF，支持导入和继续阅读。支持双指缩放、左右滑动翻页、前后页预取和书名下拉切换。点击「删除大类」或「删除 PDF」才显示卡片右下角的删除入口，点「完成」即可收起。
 
 ## 快速验证
 

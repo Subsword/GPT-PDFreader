@@ -174,13 +174,20 @@ body[data-mode=pip] #shelfBar{padding:3px}body[data-mode=pip] #home{display:none
 #reloadShelf{margin-left:0}
 .shelfItem{position:relative;min-width:0}
 .shelfItem>.volume,.shelfItem>.categoryTile{width:100%;height:100%}
-.shelfItem>.volume{padding-right:63px}
-.shelfItem>.volume>b{display:none}
-.shelfItem>.categoryTile{padding-right:58px}
-.removeItem{position:absolute;z-index:1;right:9px;top:50%;transform:translateY(-50%);border-radius:8px;font-size:13px;color:#98504e;min-height:36px;padding:0 9px}
-.removeItem:active{transform:translateY(-50%)}
-.categoryTile+.removeItem{top:auto;bottom:9px;transform:none;color:inherit;background:#ffffff91}
-.removeItem:hover:enabled{background:#ffebe7;color:#ac332b}
+.shelfHeading{flex-wrap:wrap}
+.shelfHeading>div:first-child{min-width:0;overflow-wrap:anywhere}
+.shelfActions{display:flex;gap:9px;align-items:center}
+#deleteMode{width:110px;background:white;border:1px solid #dbe2ec;color:#42536b}
+#deleteMode::before,.removeItem::before{content:"";width:16px;height:16px;background:currentColor;clip-path:path("M 3 4 H 13 V 5 H 3 Z M 6 2 H 10 V 3 H 6 Z M 4 6 H 5 L 5.6 13 H 10.4 L 11 6 H 12 L 11.4 14 H 4.6 Z M 6.5 6 H 7.5 V 12 H 6.5 Z M 8.5 6 H 9.5 V 12 H 8.5 Z")}
+#deleteMode[aria-pressed=false]:hover:enabled{color:#b23a38;border-color:#edc4bf}
+#deleteMode[aria-pressed=true]{background:var(--wash);border-color:#cfddff;color:var(--blue)}
+#deleteMode[aria-pressed=true]::before{clip-path:polygon(8% 50%,17% 41%,39% 63%,83% 19%,92% 28%,39% 81%)}
+.shelfItem>.volume,.shelfItem>.categoryTile{padding-right:82px}
+.shelfItem>.volume>b,.shelfItem>.categoryTile>b{display:none}
+.removeItem{position:absolute;right:9px;bottom:9px;gap:3px;border-radius:11px;font-size:13px;color:#b33334;min-height:40px;padding:0 10px;background:#fff3f2;border:1px solid #f6d9d6}
+.categoryTile+.removeItem{background:#fffffff2;border-color:#ffffffb3}
+.removeItem:hover:enabled{background:#ffe4e0;color:#a42324}
+@media(max-width:540px){.shelfActions{gap:7px}.shelfActions button{min-height:40px}.shelfHeading{align-items:flex-start;flex-direction:column}#deleteMode{width:108px}}
 #deleteNote,#recycleList{margin:15px 0}
 #moveToBin{background:#b43838;color:#fff}
 #binError{color:#b43838}
@@ -211,6 +218,5 @@ header #bookName span{display:block;max-width:26vw;overflow:hidden;white-space:n
  body:not([data-mode=pip]) header #bookName span{max-width:calc(100vw - 215px)}
  #bookName{font-size:15px}
 }
-@media(max-width:750px){.shelfItem>.categoryTile{padding-right:70px}.categoryTile b{display:none}.categoryTile+.removeItem{top:50%;bottom:auto;transform:translateY(-50%)}}
 @media(max-width:430px){#shelfBar{flex-wrap:wrap}#shelfBar #crumb{display:none}#shelfBar button{font-size:13px}#upCategory svg{width:21px;height:21px}body:not([data-mode=pip]) header #book{flex-basis:calc(100% - 72px)}}
 
