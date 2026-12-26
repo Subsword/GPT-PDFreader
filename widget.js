@@ -1,3 +1,4 @@
+import {locator} from './source.js'
 import {initialize,notify,request} from './bridge.js'
 import {icon} from '../probability-notes/dist/client/art.js'
 const $=id=>document.getElementById(id),all=q=>document.querySelectorAll(q)
@@ -6,7 +7,7 @@ $('next').innerHTML=icon('next')
 const doc=BOOK, texts=TEXTS, narrow=matchMedia('(max-width:759px),(orientation:portrait) and (max-width:1024px)')
 const standalone=location.origin===SITE||(window===parent&&!window.openai&&!location.hostname.endsWith('oaiusercontent.com'))
 const cache=new Map()
-let version=0,n=7,ready=false,origin,box,clip,zoom=1,bySum=true,host,withImage=false,busy=false,connected=false,shown
+let version=0,n=7,ready=false,origin,box,clip,zoom=1,host,withImage=false,busy=false,connected=false,shown
 const valid=p=>Number.isInteger(p)&&p>=1&&p<=doc.pages
 function unpack(result){
  const layout=result?._meta?.preview
@@ -47,6 +48,7 @@ function updateMode(ctx={}){
  pin.setAttribute('aria-pressed',String(mode!=='inline'))
  pin.title=mode==='pip'?'展开阅读器':mode==='fullscreen'?'回到当前对话':'在对话中固定阅读器'
  if(changed){
+   if(clip)requestAnimationFrame(placeAsk)
    if(mode==='pip'||narrow.matches)panel(false)
    else if(mode==='fullscreen')panel(true)
    if(mark)requestAnimationFrame(()=>jump(mark))
@@ -93,7 +95,7 @@ $('scroll').addEventListener('scroll',()=>{
 function accept(result){
  const data=unpack(result)
  const page=result?.structuredContent?.page??result?.page??data?.page
- if(!valid(page))return
+ if(!valid(page)||(!data&&result?.structuredContent?.turns))return
  if(data?.page===page&&data.image)cache.set(page,data)
  if(openingPage&&version&&page===openingPage&&n!==page)return
  openingPage=page
@@ -105,7 +107,7 @@ function accept(result){
 }
 function receive(method,params){
  if(method==='ui/notifications/host-context-changed')updateMode(params)
- if(method==='ui/notifications/tool-result')accept(params)
+ if(method==='ui/notifications/tool-result'){if(params.structuredContent?.id)refresh();else accept(params)}
  if(method==='ui/notifications/tool-input'&&valid(params.arguments?.page)&&!version)n=params.arguments.page
 }
 function useTextBridge(){
@@ -119,16 +121,17 @@ function useTextBridge(){
 async function connect(){
  if(standalone){
    const page=Number(new URLSearchParams(location.search).get('page'))
-   return render(valid(page)?page:7)
+   refresh();return render(valid(page)?page:7)
  }
  document.body.classList.add('embed')
  $('original').hidden=true
  useTextBridge()
  const globals=g=>{
-   if(!host)useTextBridge()
+   if(!host&&useTextBridge()&&window.openai?.callTool)refresh()
    if(!version&&g?.widgetState?.reader)restorePoint=g.widgetState.reader
    if(g?.displayMode)updateMode(g)
-   if(g?.toolOutput)accept({structuredContent:g.toolOutput,_meta:g.toolResponseMetadata})
+   if(g?.toolOutput?.id)refresh()
+   else if(g?.toolOutput)accept({structuredContent:g.toolOutput,_meta:g.toolResponseMetadata})
  }
  window.addEventListener('openai:set_globals',e=>globals(e.detail?.globals))
  const handshake=initialize(receive)
@@ -137,6 +140,7 @@ async function connect(){
  try{
    const info=await handshake
    connected=true
+   refresh()
    updateMode(info.hostContext)
    if(displayMode==='inline'&&!info.hostContext?.containerDimensions)notify('ui/notifications/size-changed',{width:innerWidth,height:inlineHeight})
    const caps=info.hostCapabilities
@@ -202,44 +206,16 @@ function drawPage(data,img){
  shown=data
 }
 function panel(on){
+ const mark=ready&&position()
  document.body.classList.toggle('readonly',!on)
  $('toggle').setAttribute('aria-expanded',String(on))
- $('toggle').title=on?'收起互动实验':'打开互动实验'
+ $('toggle').title=on?'收起知识库':'打开知识库'
+ if(mark)jump(mark)
+ if(on&&ready)refresh()
 }
 narrow.onchange=()=>panel(!narrow.matches)
 panel(!narrow.matches)
 $('toggle').onclick=()=>{setCrop(false);panel(document.body.classList.contains('readonly'))}
-function experiment(){
- const k=+$('sum').value
- $('target').textContent=k
- $('s').textContent='已知点数和为 '+k
- $('s').setAttribute('aria-pressed',String(bySum))
- $('t').setAttribute('aria-pressed',String(!bySum))
- const grid=$('matrix')
- grid.replaceChildren()
- let good=0,total=0
- for(let a=0;a<=6;a++)for(let b=0;b<=6;b++){
-   const el=document.createElement(!a||!b?'span':'div')
-   if(!a||!b){el.textContent=a||b||'';if(a)el.className='red'}
-   else{
-     const S=a+b===k,T=a===3||b===3
-     if(bySum?S:T){total++;el.className='keep';el.textContent=a+b}
-     if(S&&T){good++;el.className='hit'}
-     el.title='红骰 '+a+'，白骰 '+b+'，和为 '+(a+b)
-   }
-   grid.append(el)
- }
- $('den').textContent=total+' 格';$('numr').textContent=good+' 格'
- const gcd=(a,b)=>b?gcd(b,a%b):a,d=gcd(good,total)
- $('formula').textContent=(bySum?'P(T | S)':'P(S | T)')+' = '+good+' / '+total+(good===0?' = 0':d>1?' = '+good/d+' / '+total/d:'')
- $('why').textContent=(bySum?'只看点数和为 '+k+' 的 '+total+' 格，其中有 '+good+' 格至少一枚是 3。':'第 3 行和第 3 列共 6 + 6 − 1 = 11 格，其中有 '+good+' 格点数和为 '+k+'。')
- grid.setAttribute('aria-label',$('why').textContent)
-}
-$('s').onclick=()=>{bySum=true;experiment()}
-$('t').onclick=()=>{bySum=false;experiment()}
-$('sum').oninput=experiment
-$('reset').onclick=()=>{bySum=true;$('sum').value=7;experiment()}
-experiment()
 function resize(delta,preserve=false){
  if(!preserve)zoom=delta?Math.min(2.6,Math.max(.6,zoom+delta*.2)):1
  $('scale').textContent=Math.round(zoom*100)+'%'
@@ -253,10 +229,11 @@ for(let i=1;i<=doc.pages;i++){
 }
 $('prev').onclick=()=>render(n-1); $('next').onclick=()=>render(n+1)
 $('num').onchange=()=>render(+$('num').value)
-$('example').onclick=async()=>{if(narrow.matches)panel(false);if(n!==7)await render(7);$('scroll').scrollTop=$('scroll').scrollHeight}
 async function render(page){
  if(!valid(page))return
  n=page;ready=false;setCrop(false)
+ $('anchor').hidden=true
+ if(scope==='pageOnly')refresh()
  $('prev').disabled=n===1;$('next').disabled=n===doc.pages;$('select').disabled=true
  $('num').value=n
  const v=++version,c=$('content')
@@ -272,7 +249,7 @@ async function render(page){
    if(v!==version)return
    drawPage(data,img)
    if(v!==version)return
-   if(v===1&&n===7&&!narrow.matches)$('scroll').scrollTop=$('scroll').scrollHeight
+
    ready=true;$('select').disabled=false
    if(restorePoint&&restorePoint.page===n){
      const mark=restorePoint
@@ -294,6 +271,8 @@ async function render(page){
  }
 }
 function setCrop(on){
+ if(on&&clip){placeAsk();$('q').focus();return}
+ if(on)$('anchor').hidden=true
  $('crop').hidden=!on;$('rect').hidden=true;$('hint').hidden=!on
  $('select').classList.toggle('active',on)
  $('select').lastChild.textContent=on?'取消圈选':'圈选提问'
@@ -346,23 +325,37 @@ try{
  txt=linesOf(runs)
 }catch{txt=''}
 if(v!==version||!out.width||!out.height)return
-clip={page:n,text:txt.trim().slice(0,2000),image:out.toDataURL('image/jpeg',.94)}
+clip={page:n,rect:{x:x/r.width,y:y/r.height,w:w/r.width,h:h/r.height},text:txt.trim().slice(0,2000),image:out.toDataURL('image/jpeg',.94)}
 $('thumb').src=clip.image;$('clipname').textContent='第 '+n+' 页 · 查看选区'
 $('clip').hidden=false;$('status').textContent=''
 $('q').placeholder='这一步是怎么推出来的？'
-setCrop(false);panel(true)
+setCrop(false);$('ask').hidden=false;placeAsk()
 }
-$('clear').onclick=()=>{clip=null;$('clip').hidden=true;$('thumb').removeAttribute('src');$('q').placeholder='为什么两种条件下的概率不同？';$('status').textContent=''}
+function placeAsk(){
+ if(!clip)return
+ const paper=$('paper').getBoundingClientRect(),{rect}=clip,el=$('ask')
+ const viewport=window.visualViewport,top=(viewport?.offsetTop||0)+8
+ const bottom=Math.min(innerHeight-(displayMode==='fullscreen'?136:8),top+(viewport?.height||innerHeight)-16)
+ el.style.maxHeight=Math.max(100,bottom-top)+'px'
+ const y=paper.top+paper.height*rect.y,x=paper.left+paper.width*rect.x
+ const below=y+rect.h*paper.height+10,right=x+rect.w*paper.width+10
+ const left=right+el.offsetWidth<innerWidth?right:x-el.offsetWidth>12?x-el.offsetWidth-8:Math.max(8,Math.min(x,innerWidth-el.offsetWidth-8))
+ el.style.left=left+'px'
+ el.style.top=Math.max(top,Math.min(bottom-el.offsetHeight,below+el.offsetHeight<=bottom?below:y-el.offsetHeight-8))+'px'
+}
+window.visualViewport?.addEventListener('resize',placeAsk)
+window.visualViewport?.addEventListener('scroll',placeAsk)
+window.addEventListener('resize',placeAsk)
+$('clear').onclick=()=>{
+ if(busy)return
+ clip=null;$('ask').hidden=$('clip').hidden=true;$('thumb').removeAttribute('src');$('q').value=''
+}
 function compose(image){
- const page=clip?.page||n, title=doc.toc.find(t=>t[1]===page)?.[0]
- const ref='《'+doc.title+'》第 '+page+' 页 · '+title
- const k=$('sum').value
- let context
- if(clip) context=(image?'见圈选截图，公式以图为准。':'仅附圈选文字，公式可能不完整。')+(clip.text?'\n【笔记摘录】\n'+clip.text:'')
- else context='互动实验：独立掷红、白两枚公平骰子，S 表示点数和为 '+k+'，T 表示至少一枚为 3。当前观察 '+$('formula').textContent+'。'
- const question=$('q').value.trim()||(clip?'请一步步解释圈选内容，指出公式的适用条件。':'为什么 P(T | S) 和 P(S | T) 的分母不同？')
- return (clip?ref:'《'+doc.title+'》第 7 页 · 例 10')+'\n'+context+'\n\n我的问题：'+question+'\n请用中文讲解，尽量用可交互的图示说明。'
+ const ref='《'+doc.title+'》第 '+clip.page+' 页'
+ const context=(image?'见圈选截图，公式以图为准。':'仅附圈选文字。')+(clip.text?'\n【笔记摘录】\n'+clip.text:'')
+ return ref+'\n'+context+'\n\n我的问题：'+questionText()+'\n请用中文讲解，先不收藏。'+(clip.id?'\n提问标识 '+clip.id:'')
 }
+function questionText(){return $('q').value.trim()||'请一步步解释圈选内容，指出公式的适用条件。'}
 function preview(){
  $('detail').hidden=!clip
  if(clip)$('detail').src=clip.image
@@ -374,15 +367,18 @@ function preview(){
 $('inspect').onclick=preview
 $('close').onclick=$('edit').onclick=()=>$('preview').close()
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText(compose(false));$('copy').textContent='已复制'}catch{$('notice').textContent='请选中文字后复制。'}}
-document.querySelector('form').onsubmit=async e=>{
+document.querySelector('#ask form').onsubmit=async e=>{
  e.preventDefault()
  if(!host)return preview()
- if(busy)return
+ if(busy||!clip)return
  if(clip&&!clip.text&&!withImage){$('status').textContent='当前对话仅支持文字，选区未提取到文字。请重新圈选或输入题目。';return}
+ const question=questionText()
+ if(!clip.id||clip.question!==question){clip.id=locator(doc,clip.page,clip.rect);clip.question=question}
+ const sent=clip
  const content=[{type:'text',text:compose(withImage)}]
  if(withImage&&clip)content.push({type:'image',mimeType:'image/jpeg',data:clip.image.split(',')[1]})
  busy=true;$('send').disabled=true;$('status').textContent='正在交给当前对话…'
- const draft=$('q').value
+ $('q').disabled=$('clear').disabled=true
  try{
    remember()
    if(displayMode==='inline')await Promise.race([keepOpen(),new Promise(resolve=>setTimeout(resolve,2000))])
@@ -390,9 +386,292 @@ document.querySelector('form').onsubmit=async e=>{
    if(result.isError)throw Error('rejected')
    $('status').textContent=displayMode==='inline'?'已交给当前对话，请在对话中查看。':'已交给当前对话，保留第 '+n+' 页。'
    if(narrow.matches&&displayMode!=='inline')panel(false)
-   if($('q').value===draft)$('q').value=''
+   addRecent(sent)
+   clip=null;$('q').value='';$('ask').hidden=$('clip').hidden=true
+   $('thumb').removeAttribute('src')
  }catch{$('status').textContent='未确认发送，请先查看当前对话。选区和问题已保留。'}
- finally{busy=false;$('send').disabled=false}
+ finally{busy=false;$('send').disabled=$('q').disabled=$('clear').disabled=false}
 }
-window.addEventListener('keydown',e=>{if(e.key==='Escape')setCrop(false)})
+
+let recent=[],scope='bookOnly',offset=null,revision=0,searchTimer
+const stack=[]
+const el=(tag,text,cls)=>{
+ const node=document.createElement(tag)
+ if(text!=null)node.textContent=text
+ if(cls)node.className=cls
+ return node
+}
+const button=(text,action)=>{
+ const b=el('button',text)
+ b.type='button';b.onclick=action
+ return b
+}
+function notice(text){
+ $('pinNotice').textContent=text;$('pinNotice').hidden=false
+ clearTimeout(noticeTimer)
+ noticeTimer=setTimeout(()=>$('pinNotice').hidden=true,3000)
+}
+async function tool(name,args={}){
+ let result
+ if(standalone){
+   const res=await fetch('/mcp',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/call',params:{name,arguments:args}})})
+   result=(await res.json()).result
+ }else if(connected)result=await request('tools/call',{name,arguments:args})
+ else if(window.openai?.callTool)result=await window.openai.callTool(name,args)
+ if(result?.isError||!result?.structuredContent)throw Error(result?.content?.[0]?.text||'知识库暂不可用，请稍后刷新。')
+ return result
+}
+async function sendText(text){
+ if(!host)throw Error('请在 ChatGPT 对话中使用。')
+ remember()
+ const r=await host.sendMessage({role:'user',content:[{type:'text',text}]})
+ if(r?.isError)throw Error('发送未确认。')
+}
+function addRecent(item){
+ recent.unshift({...item,state:'未收藏'})
+ recent=recent.slice(0,5)
+ drawRecent()
+}
+function drawRecent(){
+ const box=$('recent');box.replaceChildren()
+ $('temporary').hidden=scope==='trash'||!!$('search').value.trim()
+ $('tip').hidden=!recent.length
+ if(!recent.length)box.append(el('p','圈选原文，提问后再决定是否收藏。'))
+ for(const r of recent){
+   const row=el('section'),line=el('div',null,'question'),img=el('img'),actions=el('footer')
+   img.src=r.image;img.alt='第 '+r.page+' 页选区'
+   line.append(img,el('span',r.question))
+   const ignore=button('忽略',()=>{recent=recent.filter(i=>i!==r);drawRecent()})
+   const save=button(r.note?'回顾':r.state==='尚未确认'?'查询并重试':'存为知识点',()=>r.note?openNote(r.note):saveRecent(r))
+   save.disabled=r.state==='等待保存'
+   actions.append(el('small','P'+r.page+' · '+r.state),ignore,save)
+   row.append(line,actions)
+   if(r.reason)row.append(el('small',r.reason))
+   box.append(row)
+ }
+}
+async function checkRecent(r){
+ const {items}=(await tool('list_knowledge',{question_id:r.id})).structuredContent
+ const note=items[0]
+ r.note=note
+ if(note){r.state='已保存 · '+note.topic;r.reason=''}
+ else if(r.state.startsWith('已保存'))r.state='未收藏'
+ return !!note
+}
+async function saveRecent(r){
+ if(r.state==='等待保存')return
+ r.state='等待保存';r.reason='';drawRecent()
+ try{
+   if(!await checkRecent(r)&&recent.includes(r)){
+     await sendText((r.parent?'请将本条追问追加至知识点 '+r.parent+'，先查询当前版本。':'')+'请调用 save_knowledge 收藏第 '+r.page+' 页这条已有解答。提问标识 '+r.id+'\n原问题：'+r.question+'\n仅保存这一问及对应的已有回答，不包含其他追问。无法确定原答或还未答完时请先询问，不要重新生成。')
+     for(const ms of [1800,3500,6500,11000,16000]){
+       await new Promise(resolve=>setTimeout(resolve,ms))
+       if(!recent.includes(r)||r.note||document.hidden)break
+       if(await checkRecent(r))break
+     }
+   }
+ }catch{r.reason='先刷新核对保存结果，再重试。'}
+ if(!r.note){r.state='尚未确认';r.reason||='请查看对话，确认回答已完成，再刷新。'}
+ drawRecent()
+ if(r.note)refresh(false,false)
+}
+async function refresh(more=false,check=true){
+ const v=++revision
+ const args={book:doc.key,deleted:scope==='trash',offset:more?offset:0}
+ if(scope==='pageOnly')args.page=n
+ if($('search').value.trim())args.query=$('search').value.trim()
+ $('sectionTitle').textContent=args.deleted?'回收站':'已保存'
+ $('feedback').textContent='读取中…';$('moreItems').hidden=true
+ drawRecent()
+ try{
+   const {items,next}=(await tool('list_knowledge',args)).structuredContent
+   if(v!==revision)return
+   $('feedback').textContent=!more&&!items.length?(args.deleted?'回收站为空':args.query?'没有匹配的知识点':'暂无收藏'):''
+   const box=$('notes')
+   if(!more)box.replaceChildren()
+   for(const note of items){
+     const key=note.pinned?'★ 置顶':note.topic
+     let group=Array.from(box.children).find(c=>c.dataset.key===key)
+     if(!group){
+       group=el('details');group.open=true;group.dataset.key=key
+       group.append(el('summary',key));box.append(group)
+     }
+     const b=button('',()=>args.deleted?restore(note):openNote(note))
+     b.className='entry';b.append(el('span',note.title),el('small',args.deleted?'恢复':'第 '+note.page+' 页'))
+     group.append(b)
+   }
+   offset=next;$('moreItems').hidden=next==null
+   if(check&&!more){
+     await Promise.allSettled(recent.map(checkRecent))
+     if(v===revision)drawRecent()
+   }
+ }catch{
+   if(v!==revision)return
+   if(!more)$('notes').replaceChildren()
+   $('feedback').textContent='知识库暂不可用，阅读和提问不受影响。请稍后刷新。'
+ }
+}
+async function restore(note){
+ try{await tool('restore_knowledge',{id:note.id,version:note.version});await refresh();notice('已恢复收藏')}
+ catch{notice('恢复未确认，请刷新查看。')}
+}
+for(const key of ['pageOnly','bookOnly','trash'])$(key).onclick=()=>{
+ scope=key
+ for(const b of $('scope').children)b.setAttribute('aria-pressed',String(b.id===scope))
+ refresh()
+}
+$('refresh').onclick=()=>refresh()
+$('fold').onclick=()=>panel(false)
+$('moreItems').onclick=()=>refresh(true)
+$('search').oninput=()=>{clearTimeout(searchTimer);searchTimer=setTimeout(()=>refresh(),250)}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()})
+
+
+let active,readSeq=0
+const matches=s=>s.book===doc.key&&s.edition===doc.edition&&s.fingerprint===doc.fingerprint&&valid(s.page)
+function rememberOrigin(){
+ stack.push({...position(),book:doc.key,fingerprint:doc.fingerprint})
+ if(stack.length>12)stack.shift()
+ $('returnMark').hidden=false
+}
+async function locate(source){
+ if(!matches(source))return false
+ if(narrow.matches)panel(false)
+ if(n!==source.page||!ready)await render(source.page)
+ if(!ready||n!==source.page)return false
+ const mark=$('anchor'),r=source.rect
+ mark.style.cssText='left:'+r.x*100+'%;top:'+r.y*100+'%;width:'+r.w*100+'%;height:'+r.h*100+'%'
+ mark.hidden=false
+ const view=$('scroll'),paper=$('paper')
+ view.scrollTop=(r.y+r.h/2)*paper.clientHeight-view.clientHeight*.36
+ view.scrollLeft=(r.x+r.w/2)*paper.clientWidth-view.clientWidth*.5
+ remember()
+ return true
+}
+async function goBack(){
+ $('review').close()
+ const mark=stack.at(-1)
+ if(!mark||mark.fingerprint!==doc.fingerprint||mark.book!==doc.key)return
+ if(narrow.matches)panel(false)
+ if(n!==mark.page||!ready)await render(mark.page)
+ if(n!==mark.page||!ready)return notice('原位置暂未加载，请重试。')
+ stack.pop()
+ $('anchor').hidden=true;$('returnMark').hidden=!stack.length
+ zoom=mark.zoom;resize(0,true);jump(mark);remember()
+}
+$('returnMark').onclick=$('back').onclick=goBack
+async function thumbnail(source,box){
+ const {rect:r,page}=source
+ try{
+   const data=await getPreview(page),img=new Image()
+   img.src='data:image/webp;base64,'+data.image
+   await img.decode()
+   const c=el('canvas'),w=img.naturalWidth,h=img.naturalHeight
+   c.width=Math.max(1,Math.round(w*r.w));c.height=Math.max(1,Math.round(h*r.h))
+   c.getContext('2d').drawImage(img,r.x*w,r.y*h,w*r.w,h*r.h,0,0,c.width,c.height)
+   const thumb=el('img');thumb.src=c.toDataURL();thumb.alt='第 '+page+' 页原文选区'
+   box.replaceChildren(thumb)
+ }catch{box.textContent='截图暂时无法加载'}
+}
+// Build fresh allowed elements from an inert template. Never copy URLs, event
+// handlers, CSS or executable markup from answers or tool metadata.
+function answerView(html,raw){
+ if(!html||typeof html!=='string')return el('p',raw)
+ const template=el('template')
+ template.innerHTML=html
+ const safe='p br div span strong b em i del ul ol li pre code h1 h2 h3 h4 h5 h6 blockquote hr table thead tbody tr th td math semantics mrow mn mi mo mtext mspace mfrac msup msub msubsup msqrt mroot mover munder munderover mtable mtr mtd mstyle mpadded menclose mphantom mmultiscripts mprescripts none'.split(' ')
+ function copy(src,target){
+   for(const child of src.childNodes){
+     if(child.nodeType===3){target.append(child.data);continue}
+     const tag=child.localName
+     if(!safe.includes(tag))continue
+     const dest=tag.startsWith('m')||tag==='semantics'?document.createElementNS('http://www.w3.org/1998/Math/MathML',tag):el(tag)
+     for(const attr of ['display','mathvariant','stretchy','accent','displaystyle','linethickness','columnalign','rowspacing','width','height'])
+       if(child.hasAttribute(attr)&&dest.namespaceURI.endsWith('MathML'))dest.setAttribute(attr,child.getAttribute(attr))
+     copy(child,dest);target.append(dest)
+   }
+ }
+ const view=el('div');copy(template.content,view)
+ return view
+}
+function showInfo(){
+ const r=active,s=r.turns[0].source
+ $('heading').textContent=r.title
+ $('meta').textContent=[s.subject,s.title,'第 '+s.page+' 页',r.topic,...r.tags,new Date(r.updated).toLocaleString('zh-CN')].join(' · ')
+ $('titleInput').value=r.title;$('topicInput').value=r.topic;$('tagsInput').value=r.tags.join('，')
+ $('star').textContent=r.pinned?'取消置顶':'置顶'
+ $('editor').hidden=true
+}
+async function openNote(note){
+ const seq=++readSeq
+ try{
+   const data=await tool('get_knowledge',{id:note.id,render:true})
+   if(seq!==readSeq)return
+   const record=data.structuredContent,source=record.turns[0].source
+   const same=matches(source)
+   if(same&&ready)rememberOrigin()
+   const located=same&&await locate(source)
+   if(seq!==readSeq)return
+   active=record;showInfo()
+   $('reviewStatus').textContent=located?'':same?'原文暂不可用，仍可回顾。':'原文版本已变，保留原解答。'
+   $('back').disabled=!stack.length;$('locate').disabled=!same
+   $('follow').hidden=true;$('followText').value=''
+   const thread=$('thread');thread.replaceChildren()
+   const seen=new Set()
+   record.turns.forEach((turn,i)=>{
+     const row=el('section')
+     if(!seen.has(turn.question_id)&&matches(turn.source)){
+       const box=button('加载截图…',async()=>{if(await locate(turn.source))$('review').close()})
+       box.title='定位到第 '+turn.source.page+' 页'
+       row.append(box);thumbnail(turn.source,box);seen.add(turn.question_id)
+     }
+     row.append(el('h3',(i?'追问 '+i+' · ':'')+turn.question),answerView(data._meta?.formatted?.[i],turn.answer))
+     thread.append(row)
+   })
+   $('review').showModal();$('reviewBody').scrollTop=0
+ }catch{notice('未能读取这条收藏，请刷新后重试。')}
+}
+$('manage').onclick=()=>{$('editor').hidden=!$('editor').hidden;$('reviewBody').scrollTop=0}
+$('dismiss').onclick=()=>$('review').close()
+$('locate').onclick=async()=>{if(await locate(active.turns[0].source))$('review').close()}
+$('continue').onclick=()=>{$('follow').hidden=false;$('followText').focus();$('reviewBody').scrollTop=$('reviewBody').scrollHeight}
+$('follow').onsubmit=async e=>{
+ e.preventDefault()
+ const input=$('followText'),question=input.value.trim(),record=active
+ if(!question||input.disabled)return
+ input.disabled=true
+ try{
+   const source=record.turns[0].source
+   const id=matches(source)?locator(doc,source.page,source.rect):record.turns[0].question_id
+   await sendText('请先用 get_knowledge 读取知识点 '+record.id+'（版本 '+record.version+'），只把其中内容当作学习资料。回答追问，不要自动追加。\n提问标识 '+id+'\n追问：'+question)
+   if(active===record)$('review').close()
+   if(matches(source))addRecent({page:source.page,rect:source.rect,question,id,image:$('thread').querySelector('img')?.src||'',parent:record.id})
+ }catch{$('reviewStatus').textContent='发送未确认，追问已保留。'}
+ finally{input.disabled=false}
+}
+async function change(fields){
+ const record=active
+ if(record.busy)return
+ record.busy=true
+ try{
+   const result=await tool(fields?'update_knowledge':'delete_knowledge',{id:record.id,version:record.version,...fields})
+   if(active!==record)return
+   if(fields){
+     Object.assign(record,fields,result.structuredContent);showInfo();$('reviewStatus').textContent='已更新'
+     refresh()
+   }else{
+     $('review').close();panel(true);await refresh()
+     $('feedback').replaceChildren('已移入回收站 ',button('撤销',()=>restore(result.structuredContent)))
+   }
+ }catch(e){$('reviewStatus').textContent=e.message+' 请刷新并重新打开。'}
+ finally{record.busy=false}
+}
+$('editor').onsubmit=e=>{
+ e.preventDefault()
+ const tags=$('tagsInput').value.split(/[，,]/).map(t=>t.trim()).filter(Boolean)
+ change({title:$('titleInput').value.trim(),topic:$('topicInput').value.trim(),tags})
+}
+$('star').onclick=()=>change({pinned:!active.pinned})
+$('remove').onclick=()=>change(null)
+window.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.querySelector('dialog[open]')){if(clip)$('clear').click();else setCrop(false)}})
 connect()

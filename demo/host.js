@@ -57,7 +57,7 @@ window.addEventListener('message',async event=>{
       result={protocolVersion:m.params?.protocolVersion,hostInfo:{name:'Local development simulator',version:'1.0.0'},
         hostCapabilities:{message:{text:{},image:{}}},hostContext:hostContext()}
     }else if(m.method==='tools/call'){
-      if(m.params?.name!=='read_probability_page')throw Error('本地演示仅允许读取合成样页')
+      if(!['read_probability_page','list_knowledge','list_documents','get_knowledge','list_topics'].includes(m.params?.name))throw Error('本地演示仅允许读取合成样页')
       result=await rpc('tools/call',m.params)
     }else if(m.method==='ui/request-display-mode'){
       if(!['inline','fullscreen'].includes(m.params?.mode))throw Error('此演示支持 inline 和 fullscreen')

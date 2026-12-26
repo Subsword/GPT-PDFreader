@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "initial_source_commit": "f74e7097e714c1fd8f65ff9d1db89ef7cdf2f892",
+  "versions": [
+    {
+      "tag": "v11.0.0-preview",
+      "source_commit": "f92c0118e16bf4f5902dd7c81dd652fb5a5e0706",
+      "exported_core_sha256": "307a144cc6b953b6e3b688114b8f50757d6789a95f6bcb9b6328c5a137eb970f",
+      "changed_core_files": [
+        "bridge.js",
+        "widget.css",
+        "widget.html",
+        "widget.js",
+        "worker.mjs"
+      ]
+    }
+  ]
+}

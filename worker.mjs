@@ -1,36 +1,37 @@
-// Only Sites' authenticated owner can reach this private Worker. No state, outbound requests or writes.
+import {knowledgeTools,knowledge} from './knowledge.mjs'
+const book=BOOK
 const pages=PAGE_TEXT
 const html=WIDGET_HTML
-const site=SITE_URL
-const uri='ui://widget/probability-reader-v10.html'
-const legacy=['ui://widget/probability-reader-v1.html','ui://widget/probability-reader-v2.html','ui://widget/probability-reader-v3.html','ui://widget/probability-reader-v5.html','ui://widget/probability-reader-v6.html','ui://widget/probability-reader-v8.html','ui://widget/probability-reader-v9.html']
+const uri='ui://widget/probability-reader-v11.html'
+const legacy=['ui://widget/probability-reader-v10.html','ui://widget/probability-reader-v1.html','ui://widget/probability-reader-v2.html','ui://widget/probability-reader-v3.html','ui://widget/probability-reader-v5.html','ui://widget/probability-reader-v6.html','ui://widget/probability-reader-v8.html','ui://widget/probability-reader-v9.html']
 const resource={uri,name:'probability-reader',title:'事件与条件概率',mimeType:'text/html;profile=mcp-app'}
 const caps={tools:{},resources:{}}
-const identity={name:'probability-reader',version:'10.0.0'}
-const inputSchema={type:'object',properties:{page:{type:'integer',minimum:1,maximum:18,description:'页码，默认第 7 页（条件概率）'}},additionalProperties:false}
+const identity={name:'probability-reader',version:'11.0.0'}
+const inputSchema={type:'object',properties:{page:{type:'integer',minimum:1,maximum:book.pages,description:'页码，默认第 7 页（条件概率）'}},additionalProperties:false}
 const annotations={readOnlyHint:true,destructiveHint:false,openWorldHint:false,idempotentHint:true}
 const display={ui:{resourceUri:uri},'openai/outputTemplate':uri,'openai/toolInvocation/invoking':'正在打开笔记','openai/toolInvocation/invoked':'互动阅读器'}
 const tools=[
- {name:'open_probability_reader',title:'在对话中打开笔记',description:'打开或浏览《事件与条件概率》请使用此工具。直接在当前对话显示互动阅读器，支持翻页、缩放、圈选提问和骰子实验。1 至 18 页，默认第 7 页。无需跳转网页或另行登录。',inputSchema,annotations,_meta:display},
+ {name:'open_probability_reader',title:'在对话中打开笔记',description:'打开或浏览《事件与条件概率》请使用此工具。直接在当前对话显示互动阅读器，支持翻页、缩放、圈选提问和知识库回顾。1 至 18 页，默认第 7 页。无需跳转网页或另行登录。',inputSchema,annotations,_meta:display},
  {name:'read_probability_page',title:'读取笔记内容',description:'供阅读器内部翻页和回答笔记问题使用。需要向用户展示页面时请调用 open_probability_reader。',inputSchema,annotations,_meta:{ui:{visibility:['model','app']},'openai/widgetAccessible':true}},
- {name:'interactive_probability_reader',title:'打开互动阅读器',description:'在当前对话里显示可操作的笔记页面，支持圈选和骰子实验。',inputSchema,annotations,_meta:display}
+ {name:'interactive_probability_reader',title:'打开互动阅读器',description:'在当前对话里显示可操作的笔记页面，支持圈选和知识库回顾。',inputSchema,annotations,_meta:display}
 ]
 const json=(obj,status=200)=>Response.json(obj,{status,headers:{'Cache-Control':'private, no-store'}})
 const fail=message=>({isError:true,content:[{type:'text',text:message}]})
 const text=(page)=>'《事件与条件概率》第 '+page+' 页（共 18 页）\n'+pages[page-1]
-async function call(params,env,url){
+async function call(params,env,url,owner){
  const args=params.arguments??{}
+ if(knowledgeTools.some(t=>t.name===params.name))return knowledge(params.name,args,env.DB,owner,[book])
  if(!tools.some(t=>t.name===params.name))return fail('仅支持打开本册和读取指定页。')
  if(typeof args!=='object'||Array.isArray(args)||Object.keys(args).some(k=>k!=='page'))return fail('仅支持 page 参数。')
  const page=args.page===undefined?7:args.page
- if(!Number.isInteger(page)||page<1||page>18)return fail('请指定 1 至 18 的整数页码。')
+ if(!Number.isInteger(page)||page<1||page>book.pages)return fail('请指定 1 至 18 的整数页码。')
  try{
    const asset=await env.ASSETS.fetch(new Request(new URL('/pages/'+page+'.json',url)))
    if(!asset.ok)return fail('暂时无法读取本页。')
    const preview=await asset.json()
    if(preview.page!==page||!preview.image)return fail('本页数据异常。')
    const reading=params.name==='read_probability_page'
-   return {_meta:{preview},structuredContent:{page,total:18,title:'事件与条件概率'},
+   return {_meta:{preview},structuredContent:{page,total:book.pages,title:'事件与条件概率'},
      content:[{type:'text',text:reading?text(page):'《事件与条件概率》第 '+page+' 页，共 18 页。在对话内使用上方的翻页、缩放和圈选工具。'}]}
  }catch{return fail('读取笔记失败，请重新加载本页。')}
 }
@@ -66,8 +67,8 @@ export default {async fetch(req,env){
  case 'initialize':return out({protocolVersion:['2024-11-05','2025-03-26','2025-06-18','2025-11-25','2026-07-28'].includes(params.protocolVersion)?params.protocolVersion:'2025-11-25',capabilities:caps,serverInfo:identity})
  case 'notifications/initialized':case 'notifications/cancelled':return new Response(null,{status:202})
  case 'ping':return out({})
- case 'tools/list':return cached({tools})
- case 'tools/call':return out(await call(params,env,url))
+ case 'tools/list':return cached({tools:[...tools,...knowledgeTools]})
+ case 'tools/call':return out(await call(params,env,url,req.headers.get('oai-authenticated-user-id')))
  case 'resources/list':return cached({resources:[resource]})
  case 'resources/templates/list':return cached({resourceTemplates:[]})
  case 'resources/read':{
