@@ -8,33 +8,51 @@
   <div id="original"></div>
   <div id="zoom"><button id="less" aria-label="缩小">−</button><button id="scale">100%</button><button id="more" aria-label="放大">+</button></div>
   <button id="select" disabled><i data-icon="crop"></i><span>圈选提问</span></button>
-  <button id="toggle" aria-expanded="true"><i data-icon="split"></i><span>互动实验</span></button>
+  <button id="toggle" aria-label="知识库" aria-expanded="true"><i data-icon="split"></i><span>知识库</span></button>
   <button id="pin" hidden aria-pressed="false" title="在对话中固定阅读器">固定阅读</button>
 </header>
 <div id="pinNotice" hidden role="status"></div>
 <main>
-  <section id="scroll" aria-label="PDF 阅读区"><div id="paper"><div id="content">正在打开笔记…</div><div id="crop" hidden><div id="rect" hidden></div></div></div></section>
-  <aside>
-    <div id="lab">
-      <div class="eyebrow"><button id="example">第 7 页 · 例 10 <i data-icon="chevron"></i></button><button id="reset">重置</button></div>
-      <h1>换个条件，分母怎么变？</h1>
-      <p id="intro">同时掷两枚公平骰子。每格代表一种结果，行是红骰点数，列是白骰点数。</p>
-      <div id="switch"><button id="s" aria-pressed="true">已知点数和为 7</button><button id="t" aria-pressed="false">已知至少一枚是 3</button></div>
-      <div id="matrix" role="img"></div>
-      <div class="legend"><span>已知条件内 <b id="den"></b></span><span>同时满足 <b id="numr"></b></span></div>
-      <label for="sum">点数和<input id="sum" type="range" min="2" max="12" value="7"><output id="target">7</output></label>
-      <div id="result" aria-live="polite"><b id="formula"></b><p id="why"></p></div>
+  <section id="scroll" aria-label="PDF 阅读区"><div id="paper"><div id="anchor" hidden></div><div id="content">正在打开笔记…</div><div id="crop" hidden><div id="rect" hidden></div></div></div></section>
+  <aside aria-label="知识库">
+    <div class="eyebrow"><h1>知识库</h1><button id="refresh">刷新</button><button id="fold" aria-label="收起知识库" data-icon="x"></button></div>
+    <input type="search" id="search" placeholder="搜索标题、问题、标签" aria-label="搜索收藏" maxlength="80">
+    <nav id="scope"><button id="pageOnly">本页</button><button id="bookOnly" aria-pressed="true">本书</button><button id="trash">回收站</button></nav>
+    <div id="library">
+      <section id="temporary"><h2>最近提问 <small>仅本次 · 最多 5 条</small></h2>
+      <div id="recent"></div><small id="tip">点「存为知识点」会向当前对话发送收藏请求。</small></section>
+      <h2 id="sectionTitle">已保存</h2>
+      <div id="feedback" role="status"></div><div id="notes"></div><button id="moreItems" hidden>加载更多</button>
     </div>
-    <section id="ask">
-      <div id="clip" hidden><button id="inspect"><img id="thumb" alt="查看选区"><span id="clipname"></span></button><button data-icon="x" id="clear" aria-label="移除选区"></button></div>
-      <form><textarea id="q" rows="2" maxlength="1400" aria-label="问题" placeholder="为什么两种条件下的概率不同？"></textarea>
+  </aside>
+</main>
+<button id="returnMark" hidden>返回阅读位置</button>
+<dialog id="review" aria-labelledby="heading">
+  <div class="eyebrow"><h1 id="heading"></h1><button id="manage">管理</button><button id="dismiss" data-icon="x" aria-label="关闭回顾"></button></div>
+  <div id="reviewBody">
+    <small id="meta"></small>
+    <form id="editor" hidden>
+      <label>标题<input id="titleInput" maxlength="100" required></label>
+      <label>分类<input id="topicInput" maxlength="48" required></label>
+      <label>标签<input id="tagsInput" placeholder="用逗号分隔，最多 8 个"></label>
+      <footer><button type="button" id="remove">移入回收站</button><button type="button" id="star"></button><button class="primary">保存修改</button></footer>
+    </form>
+    <div id="thread"></div>
+    <form id="follow" hidden><textarea rows="2" id="followText" aria-label="追问" maxlength="1400" placeholder="只提问，不自动追加" required></textarea>
+      <footer><small>向当前对话发送问题和知识点编号</small><button class="primary">发送追问</button></footer>
+    </form>
+  </div>
+  <div id="reviewStatus" role="status"></div>
+  <footer><button id="locate">定位原文</button><button id="continue" class="primary">继续追问</button><button id="back">返回阅读位置</button></footer>
+</dialog>
+    <section id="ask" hidden aria-label="圈选问题">
+      <div id="clip" hidden><button id="inspect"><img id="thumb" alt="查看选区"><span id="clipname"></span></button><button data-icon="x" id="clear" aria-label="取消提问"></button></div>
+      <form><textarea id="q" rows="2" maxlength="1400" aria-label="问题" placeholder="这一步是怎么推出来的？"></textarea>
         <footer><small id="mode">网页预览 · 不发送</small><button id="send" type="submit"><span>预览提问</span><i data-icon="plane"></i></button></footer>
       </form><div role="status" id="status"></div>
     </section>
-  </aside>
-</main>
 <div id="hint" hidden>在笔记上拖动，框住想问的部分</div>
 <dialog id="preview"><div class="eyebrow"><b>提问预览</b><button data-icon="x" id="close" aria-label="关闭预览"></button></div>
-<img id="detail" alt="圈选内容" hidden><div id="prompt"></div><p id="notice">本地演示只展示待发内容，未连接 ChatGPT。</p>
+<img id="detail" alt="圈选内容" hidden><div id="prompt"></div><p id="notice">未连接 ChatGPT，仅预览问题。</p>
 <div id="actions"><button id="edit">继续编辑</button><button id="copy">复制问题文字</button></div></dialog>
 <script>/* JS */</script></body></html>

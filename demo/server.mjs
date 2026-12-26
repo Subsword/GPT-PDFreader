@@ -1,5 +1,6 @@
-// Development only: adapt the actual V10 Worker to Node's HTTP API using the
+// Development only: adapt the archived Worker to Node's HTTP API using the
 // synthetic demo build. Never serve the source tree or accept deployment data.
+import {database} from '../tests/database.mjs'
 import {createServer} from 'node:http'
 import {readFile} from 'node:fs/promises'
 import {fileURLToPath} from 'node:url'
@@ -21,7 +22,7 @@ const uiFiles = new Map([
   ['/host.js', ['host.js', 'text/javascript; charset=utf-8']],
   ['/host.css', ['host.css', 'text/css; charset=utf-8']],
 ])
-const assetEnv = {ASSETS:{async fetch(req){
+const assetEnv = {DB:database(),ASSETS:{async fetch(req){
   const path = new URL(req.url).pathname
   if (!(path === '/notes.pdf' || allowPage.test(path))) return new Response(null,{status:404})
   try {
@@ -70,7 +71,7 @@ async function route(req, res, worker, port){
   // /widget is the Worker's own rendered HTML, not a duplicate frontend.
   if (widget) url.pathname='/'
   const response = await worker.fetch(new Request(url, {
-    method,...(body?{body,headers:{'Content-Type':'application/json'}}:{}),
+    method,...(body?{body,headers:{'Content-Type':'application/json','oai-authenticated-user-id':'synthetic-demo'}}:{}),
   }),assetEnv)
   return send(response.status,Buffer.from(await response.arrayBuffer()),{
     ...Object.fromEntries(response.headers),...(widget?{'Content-Security-Policy':frameCsp}:{}),
