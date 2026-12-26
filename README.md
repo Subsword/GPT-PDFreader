@@ -1,73 +1,66 @@
-# 概率论随读｜Probability Reader
+# 概率论随读（Probability Reader）
 
-面向个人期末复习的 ChatGPT 对话内互动阅读器。在阅读 PDF 时圈选公式、文字或图示，让 GPT 在原生回答浮窗讲解，不切换外部网页。
+面向期末复习的 ChatGPT 对话内 PDF 阅读器。阅读时圈选原文、公式或图示，在 GPT 原生回答浮窗查看解释，收起后继续读。
 
-> 当前仓库：V10 源码基线（独立、脱敏的 GitHub 归档）。既有线上插件不因创建 GitHub 仓库或 Release 而改变。个人学习知识库功能属于下一阶段计划，尚未实现。
+> 私人协作仓库。V10 是现有线上阅读器；本次独立 Demo 和同步工具仅用于开发协作，不代表知识库一期已交付，也不自动更新线上插件。
 
-## V10 已有功能
+## 快速开始：独立 Demo
 
-- 对话内阅读器：翻页、缩放、固定阅读与返回对话，按页加载预览。
-- 圈选 PDF 区域，并将截图/问题交给当前 GPT 对话。
-- 当前样本为《事件与条件概率》，共 18 页；右栏仍有旧骰子实验和问答界面。
-- MCP 暴露三个读取/展示工具：`open_probability_reader`、`read_probability_page`、`interactive_probability_reader`。
-- 原私人 Sites 托管环境负责认证，Worker 本身不提供独立登录；V10 没有持久知识库或跨对话收藏同步。
+在任何获得该私库访问授权的电脑或云端，使用 Node.js 22.12+：
 
-## 下一阶段
+```bash
+git clone https://github.com/Subsword/probability-chat-plugin.git
+cd probability-chat-plugin
+npm ci
+npm run dev
+```
 
-第一期在不破坏原生浮窗、固定阅读、选区和位置恢复的前提下，将右栏替换为个人知识库。目标是先阅读提问、听懂后才选择收藏，自动归类；之后可以搜索、追加、定位原文和跨对话、设备读取。详见 [第一期执行文档](docs/phase1.md)，验收项目 A01–A12 均须以实际测试作证。
+打开命令输出的回环地址（默认 http://127.0.0.1:4173/）。Demo 构建自动生成 18 页原创模拟 PDF、逐页预览图、文字与圈选坐标；不需要真实学习资料、OpenAI API、相邻项目或生产账号。浏览器模拟宿主加载实际 V10 前端与 Worker，支持阅读、翻页、缩放和模拟发问，**不会调用真实 GPT**。真实 ChatGPT 客户端的固定阅读、原生回答浮窗和跨设备行为仍需真机验收。
 
-## 源码结构
+```bash
+npm run build:demo    # 生成合成演示到 dist/
+npm run start:demo    # 启动已有演示
+npm test              # 合成页面与 MCP 协议检查
+npm run test:reader   # 浏览器阅读器回归
+npm run test:browser  # 模拟宿主交互测试
+npm run test:sync     # Python 安全同步测试
+```
+
+浏览器回归须有受支持的 Chrome 或 Chromium；依赖和配置详见测试脚本。测试中未执行的项目要单列为未验证。已实测范围见 [独立 Demo 验证记录](docs/demo-validation.md)。
+
+## 原私人版本与下一阶段
+
+V10 支持 18 页 PDF、翻页、缩放、固定阅读、圈选提问及回归原阅读位置；保留三个 MCP 工具：`open_probability_reader`、`read_probability_page`、`interactive_probability_reader`。个人知识库一期尚未实现，详情见 [第一期执行文档](docs/phase1.md)，验收项 A01–A12 按实际证据逐项确认。
 
 | 文件 | 用途 |
 |---|---|
-| `worker.mjs` | MCP 工具、界面资源与页面资源路由 |
-| `bridge.js`, `widget.js` | 宿主通信、阅读交互、选区、提问 |
-| `widget.html`, `widget.css` | 阅读器布局和样式 |
-| `build.mjs` | 读取资料、构建单页界面与 Worker |
-| `render_pages.py` | 从同一 PDF 渲染页面预览、提取文字坐标 |
-| `verify.mjs` | Worker 协议和页面交互测试 |
-| `package.json`, `requirements.txt` | npm 脚本、Python 运行依赖 |
-| `AGENTS.md` | 开发协作约定 |
+| `worker.mjs` | MCP 工具、资源协议与路由 |
+| `bridge.js`, `widget.js`, `widget.html`, `widget.css` | 真实插件核心前端与宿主通信 |
+| `build.mjs`, `scripts/generate-demo-assets.mjs` | 独立构建与原创模拟资料生成 |
+| `demo/` | 本地模拟宿主及回环 HTTP 服务 |
+| `verify.mjs`, `tests/` | MCP、浏览器和同步测试 |
+| `render_pages.py`, `requirements.txt` | 私有构建时的页面渲染 |
+| `AGENTS.md`, `docs/` | 协作、开发验收、同步和发版规范 |
 
-## 环境与现有构建的依赖
+## 私人正式构建（不自动部署）
 
-V10 本来就在一个多项目工作区内工作。为保留基线行为，当前源归档**并非下载即用的完整部署包**。它不带原 PDF、生成页面、文档文本、网站实际配置或任何私人收藏。
+开发 Demo 不使用生产资料。只有经授权的发布维护者可以使用真实资料和原私人站点配置。原始 V10 生产目录保留、不迁移 Git 历史。
 
-现有构建前置条件（相对本仓库）：
-
-- Node.js，本机原环境为 v24.14.0；Python 原环境 3.9.12。
-- esbuild 0.27.7，当前构建从 `../probability-chat-demo/node_modules/esbuild/lib/main.js` 导入。
-- Playwright Core 1.66.1，当前验证脚本从 `../probability-tools/node_modules/playwright-core` 导入；本机可运行的 Chrome 浏览器。
-- Python 依赖为 PyMuPDF 1.26.5、Pillow 11.3.0（见 `requirements.txt`）。
-- 相邻私有资料目录 `../probability-notes/dist/client/` 须由维护者在受控环境中提供 `library.json`、`docs/1.json`、`docs/1.pdf`。V10 目前选取 ID 为 1 的文档，多处限制为 18 页。不可随意替换为真实课程资料进行共享测试。
-- 构建会生成 `dist/client/`、`dist/server/` 中的文件；V10 脚本假定两个目录已存在。
-- 唯一配置变量 `SITE_URL` 需要由维护者在本地设置为其合法的 HTTPS 私人站点根地址，已移除写死的真实端点。
-
-已准备好上述环境时，在仓库根目录执行：
+在受控环境中（Windows PowerShell 示例）：
 
 ```powershell
 python -m pip install -r requirements.txt
-New-Item -ItemType Directory -Force dist/client, dist/server | Out-Null
+$env:BOOK_ASSET_DIR = '授权的本地书目目录'
 $env:SITE_URL = 'https://your-private-site.example'
-npm run build
-npm test
+npm run build:private
 ```
 
-使用维护者授权的真实私人地址替换示例。当前 `npm install` **不会**自动下载上述相邻项目依赖；若构建依赖和资料未准备好，不要把语法检查或脚本启动当成构建通过。后续可重构为独立依赖和虚构测试夹具。
+指定的资料目录须包含 library.json、docs/1.json、docs/1.pdf，V10 只支持书目 ID 1（18 页）。输出到被忽略的 dist-private/；该命令不会部署 Sites。维护者须核对原项目的 hosting 配置、原账号授权、MCP 与访问权限，保持仅本人访问，按 Sites 正式发布流程重新构建并验收。不得把 Worker 部署到公开主机或 GitHub Pages。
 
-无需私人资料的语法检查：
+## 本地协作与版本同步
 
-```powershell
-'bridge.js','build.mjs','verify.mjs','widget.js','worker.mjs' | ForEach-Object { node --check $_; if ($LASTEXITCODE -ne 0) { throw "Syntax check failed" } }
-python -c "import ast,pathlib; ast.parse(pathlib.Path('render_pages.py').read_text(encoding='utf-8'))"
-```
+- GitHub 为共享开发主线；在授权环境中从 main 创建独立分支／worktree，每项任务一个 PR，测试后由维护者合并。
+- 原生产目录的 Git 历史含真实 PDF 和构建文件，绝不能将其直接推到 GitHub。使用 [安全多版本同步](docs/local-github-sync.md)，预演、核对来源与冲突后只导出明确授权的源码版本；本地批量收集版本标签，再按需推送和创建 Release。
+- GitHub Release 只标记经过验收的源码，**不等于重新部署插件**。不要把真实课程资料、派生页面、聊天、收藏、数据库、部署配置、凭据或生成目录提交到仓库。
+- 原 V10 源码基线的记录见 [v10.0.0-baseline](docs/release-v10.md)。GitHub 与 Sites 版本需单独记录，后续数据库迁移和回退不得清空用户收藏。
 
-## 隐私和发版
-
-- 本仓库必须保持私有。不是授权许可或公开分发版本。
-- 不得提交 PDF、真实页面截图/JSON、生成的 dist、数据库、历史聊天、个人数据、凭据、私人站点地址、绑定标识。不要把原工作区的 `.git`、原版本的部署包或托管配置导入此仓库。
-- 使用独立分支、提交、PR、审阅及 tag 管理版本。记录实际改动、验收结果与失败项。
-- **GitHub Release 不是线上部署。** 只有明确授权并通过验证后，才在原私人 Sites 项目进行更新；必须确保仍仅本人访问。Worker 依赖原托管层的认证，不能直接部署到开放主机或 GitHub Pages。
-- 版本更新前保留回退版本；未来数据库迁移应兼容旧数据，回退代码不能以清空数据库为代价。
-
-V10 归档详情与测试边界见 [发版记录](docs/release-v10.md)；下一步以 [第一期执行文档](docs/phase1.md) 为准。

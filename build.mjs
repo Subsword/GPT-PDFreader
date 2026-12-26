@@ -1,25 +1,64 @@
-import {readFileSync as read,writeFileSync as write,copyFileSync} from 'node:fs'
-import {execFileSync} from 'node:child_process'
-import {build} from '../probability-chat-demo/node_modules/esbuild/lib/main.js'
-import {fileURLToPath} from 'node:url'
+import { readFileSync as read, writeFileSync as write, mkdirSync, copyFileSync, existsSync, readdirSync, unlinkSync, realpathSync } from 'node:fs'
+import { join, resolve, relative, isAbsolute, sep } from 'node:path'
+import { execFileSync } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
+import { build } from 'esbuild'
+import { generateDemoAssets } from './scripts/generate-demo-assets.mjs'
+
 process.chdir(fileURLToPath(new URL('.',import.meta.url)))
-const root='../probability-notes/dist/client/'
-const doc=JSON.parse(read(root+'library.json')).find(d=>d.id===1)
-const texts=JSON.parse(read(root+'docs/1.json'))
-const site=process.env.SITE_URL?.trim().replace(/\/+$/, '')
-if(!site || !/^https:\/\//i.test(site))throw Error('Set SITE_URL to the authorized private HTTPS Site root before building')
-copyFileSync(root+'docs/1.pdf','dist/client/notes.pdf')
-execFileSync('python',['render_pages.py'],{stdio:'inherit'})
+const arg=process.argv.slice(2)
+if(arg.length>1||(arg.length&&!['--demo','--private'].includes(arg[0])))throw Error('Usage: node build.mjs [--demo|--private]')
+const demo=arg[0]!=='--private', out=resolve(demo?'dist':'dist-private'), client=join(out,'client'), server=join(out,'server')
+const json=p=>JSON.parse(read(p,'utf8').replace(/^\uFEFF/,''))
+function checkPrivateConfig(){
+  if(!process.env.BOOK_ASSET_DIR?.trim()||!process.env.SITE_URL?.trim())
+    throw Error('Private build requires BOOK_ASSET_DIR (library.json, docs/1.json, docs/1.pdf) and SITE_URL (authorized private HTTPS origin). No defaults.')
+  const root=resolve(process.env.BOOK_ASSET_DIR.trim()),url=new URL(process.env.SITE_URL.trim())
+  if(url.protocol!=='https:'||url.username||url.password||url.search||url.hash||url.pathname!=='/')
+    throw Error('SITE_URL must be an HTTPS origin with no credentials, path, query or fragment.')
+  const doc=json(join(root,'library.json')).find(d=>d.id===1),texts=json(join(root,'docs','1.json'))
+  if(!doc||typeof doc.title!=='string'||doc.pages!==18||!Array.isArray(doc.toc)||!Array.isArray(texts)||texts.length!==18||!texts.every(t=>typeof t==='string'))
+    throw Error('V10 requires book 1, 18 pages, title, toc and an 18-element transcript array.')
+  return {pdf:join(root,'docs','1.pdf'),doc,texts,site:url.origin}
+}
+const cfg=demo?null:checkPrivateConfig()
+const marker=join(out,'demo-fixture.json'),sentinel=join(out,'.synthetic-build')
+if(demo&&existsSync(out)&&readdirSync(out).length&&!existsSync(sentinel)&&!(existsSync(marker)&&json(marker).synthetic===true))
+  throw Error('Refusing to mix the synthetic demo into an existing unmarked dist/. Move or back up that directory first.')
+mkdirSync(out,{recursive:true})
+if(demo){write(sentinel,'synthetic demo build only\n');if(existsSync(marker))unlinkSync(marker)}
+for(const dir of [client,server])mkdirSync(dir,{recursive:true})
+let doc,texts,site
+if(demo){
+  ;({doc,texts}=await generateDemoAssets(client))
+  // A deliberately non-routable, *different* origin keeps embedded demos on the real bridge.
+  site='https://example.invalid'
+}else{
+  ;({doc,texts,site}=cfg)
+  copyFileSync(cfg.pdf,join(client,'notes.pdf'))
+  execFileSync(process.env.PYTHON||'python',['render_pages.py','--client-dir',client],{stdio:'inherit'})
+}
+// V10 source is kept byte-compatible with the owner's development checkout.
+const localOnly={name:'local-reader-inputs',setup(b){
+  b.onResolve({filter:/^\.\.\/probability-notes\/dist\/client\/art\.js$/},()=>({path:resolve('scripts/reader-icons.mjs')}))
+  b.onLoad({filter:/.*/,namespace:'file'},({path})=>{
+    const rel=relative(realpathSync('.'),realpathSync(path))
+    if(rel==='..'||rel.startsWith('..'+sep)||isAbsolute(rel))
+      throw Error('Widget imports must resolve inside this checkout.')
+  })
+}}
 const built=await build({
+  plugins:[localOnly],
   entryPoints:['widget.js'],define:{BOOK:JSON.stringify(doc),SITE:JSON.stringify(site),TEXTS:JSON.stringify(texts)},
-  charset:"utf8",bundle:true,write:false,platform:'browser',format:'iife',target:['chrome90','safari15'],minify:true
+  charset:'utf8',bundle:true,write:false,platform:'browser',format:'iife',target:['chrome90','safari15'],minify:true
 })
 const page=read('widget.html','utf8').replace('/* CSS */',()=>read('widget.css','utf8'))
   .replace('/* JS */',()=>built.outputFiles[0].text.replace(/<\/script/gi,'<\\/script'))
-if(Buffer.byteLength(page)>90000)throw Error('Keep the MCP HTML small')
-write('dist/client/index.html',page)
-write('dist/server/index.js',read('worker.mjs','utf8')
+if(Buffer.byteLength(page)>90000)throw Error('Keep the MCP HTML within 90,000 bytes')
+write(join(client,'index.html'),page)
+write(join(server,'index.js'),read('worker.mjs','utf8')
  .replace('PAGE_TEXT',()=>JSON.stringify(texts))
  .replace('WIDGET_HTML',()=>JSON.stringify(page))
  .replace('SITE_URL',()=>JSON.stringify(site)))
-console.log('Built private reader',Buffer.byteLength(page),'bytes')
+if(demo)write(marker,JSON.stringify({schema:1,synthetic:true,pages:18})+'\n')
+console.log('Built '+(demo?'synthetic demo → dist/':'private reader → dist-private/ (not deployed)')+'; '+doc.pages+' pages, widget '+Buffer.byteLength(page)+' bytes.')

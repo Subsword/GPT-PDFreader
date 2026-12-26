@@ -6,7 +6,10 @@ import json
 import fitz
 from PIL import Image
 
-root = Path('dist/client')
+import argparse
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--client-dir', required=True, type=Path, help='private build client output with notes.pdf')
+root = parser.parse_args().client_dir
 target = root / 'pages'
 target.mkdir(exist_ok=True)
 pdf = fitz.open(root / 'notes.pdf')

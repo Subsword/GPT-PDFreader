@@ -54,3 +54,6 @@ test-results/
 Thumbs.db
 .vscode/
 .idea/
+
+# Private build output is never a publishable demo.
+dist-private/
