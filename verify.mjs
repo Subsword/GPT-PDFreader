@@ -1,13 +1,19 @@
 import assert from 'node:assert/strict'
 import {readFileSync as read} from 'node:fs'
-import {createRequire} from 'node:module'
+import {chromium} from 'playwright-core'
+import sharp from 'sharp'
+import {scenarios} from './demo/fixtures/scenarios.mjs'
 import worker from './dist/server/index.js'
-const {chromium}=createRequire(import.meta.url)('../probability-tools/node_modules/playwright-core')
+assert.deepEqual(JSON.parse(read('dist/demo-fixture.json','utf8')), {schema:1,synthetic:true,pages:18}, 'Only synthetic sample builds may enter these tests.')
 const doc=read('dist/client/index.html','utf8')
 const assets=path=>read('dist/client'+path)
 const env={ASSETS:{fetch:req=>new Response(assets(new URL(req.url).pathname))}}
 const previews={}
-assert.deepEqual(assets('/notes.pdf'),read('../probability-notes/dist/client/docs/1.pdf'))
+const fixturePdf=assets('/notes.pdf').toString('ascii')
+assert(fixturePdf.startsWith('%PDF-1.4'))
+assert.match(fixturePdf,/%%EOF\s*$/)
+assert.equal((fixturePdf.match(/\/Type \/Page \/Parent/g)||[]).length,18)
+assert(scenarios.every(([title])=>fixturePdf.includes(title)))
 assert.equal((await worker.fetch(new Request('https://test.invalid/notes.pdf'),env)).status,200)
 assert.equal((await worker.fetch(new Request('https://test.invalid/pages/19.json'),env)).status,404)
 const rpc=async(method,params={})=>{
@@ -51,7 +57,12 @@ for(let page=1;page<=18;page++){
  assert.equal(previews[page]._meta.preview.page,page)
  assert(previews[page]._meta.preview.image.length>10000)
  assert(Buffer.byteLength(JSON.stringify(result))<260000)
- if(page===7)assert.match(result.content[0].text,/骰子/)
+ const preview=result._meta.preview
+ assert(result.content[0].text.includes(scenarios[page-1][0]),'Wrong fixture transcript: '+page)
+ assert(preview.spans.some(s=>s[4]===scenarios[page-1][0]))
+ assert(preview.spans.every(([x,y,w,h,t,centers])=>w>0&&h>0&&x>=0&&y>=0&&x+w<=preview.width&&y+h<=preview.height&&t.length===centers.length&&centers.every((c,i)=>c>=x&&c<=x+w&&(!i||c>centers[i-1]))))
+ const meta=await sharp(Buffer.from(preview.image,'base64')).metadata()
+ assert.equal(meta.format,'webp');assert.equal(meta.width,1440);assert.equal(meta.height,2040)
 }
 for(const page of [0,19,1.5,'1'])assert((await rpc('tools/call',{name:tools[1].name,arguments:{page}})).isError)
 assert((await rpc('tools/call',{name:'delete',arguments:{}})).isError)
@@ -59,9 +70,21 @@ const widget=(await rpc('resources/read',{uri:tools[2]._meta.ui.resourceUri})).c
 assert.equal(widget.text,doc)
 assert.equal((await rpc('resources/read',{uri:'ui://widget/probability-reader-v1.html'})).contents[0].text,doc)
 console.log('MCP tool discovery, 18 pages, validation, widget resource OK')
-const browser=await chromium.launch({channel:'chrome',headless:true,chromiumSandbox:true})
+if(process.argv.includes('--browser')){
+// A platform sandbox may reject a browser child or close its IPC connection.
+ // Explicit, referenced timers prevent Node reporting only "unsettled top-level await".
+const bounded=async(label,promise,ms=15000)=>{
+  let alarm
+  try{
+    return await Promise.race([promise,new Promise((_,reject)=>{
+      alarm=setTimeout(()=>reject(Error(label+' timed out after '+ms/1000+' seconds. Check the browser installation and permission to start its sandboxed child processes in a normal terminal.')),ms)
+    })])
+  }finally{clearTimeout(alarm)}
+}
+let browser
 try{
- const p=await browser.newPage({hasTouch:true,isMobile:true,viewport:{width:1080,height:760}})
+ browser=await chromium.launch({...(process.env.BROWSER_PATH?{executablePath:process.env.BROWSER_PATH}:{channel:'chrome'}),headless:true,chromiumSandbox:true,timeout:15000})
+ const p=await bounded('Chrome page creation',browser.newPage({hasTouch:true,isMobile:true,viewport:{width:1080,height:760}}))
  const errors=[]
  p.on('pageerror',e=>errors.push(e.message))
  p.setDefaultTimeout(6000)
@@ -79,7 +102,7 @@ try{
      assert.equal(await p.locator('#num').inputValue(),''+i)
      assert(await p.locator('canvas').evaluate(c=>c.width>=1400&&c.height>1900))
      assert(await p.locator('header').evaluate(h=>h.scrollWidth<=h.clientWidth))
-     if(i===7)assert.match(await p.locator('.textLayer').textContent(),/骰子/)
+     if(i===7)assert.match(await p.locator('.textLayer').textContent(),/Condition a die roll/)
    }
    console.log('Standalone 18 pages + layout OK',width)
  }
@@ -128,7 +151,6 @@ try{
    assert.equal(await f.locator('#num').inputValue(),'8')
    await f.locator('#prev').click()
    await f.locator('#select:enabled').waitFor()
-   if(type==='image')await p.screenshot({path:'tablet.png'})
    await f.locator('#select').click()
    const rect=await f.locator('#crop').boundingBox()
    const cdp=await p.context().newCDPSession(p)
@@ -170,12 +192,20 @@ try{
  await p.route('**/pages/7.json',route=>route.abort())
  await p.goto('https://test.invalid/app?page=7')
  await p.locator('.fallback article').waitFor()
- assert.match(await p.locator('.fallback article').textContent(),/骰子/)
+ assert.match(await p.locator('.fallback article').textContent(),/Condition a die roll/)
  assert.match(await p.locator('.fallback a').getAttribute('href'),/notes.pdf#page=7/)
  await p.unroute('**/pages/7.json')
  await p.locator('.fallback button').click()
  await p.locator('#select:enabled').waitFor()
  console.log('Page unavailable -> transcript + PDF -> recover OK')
  assert.deepEqual(errors,[])
-}finally{await browser.close()}
-
+}catch(error){
+ console.error('Reader browser regression FAILED:',error.message)
+ throw error
+}finally{
+ if(browser){
+   try{await bounded('Chrome cleanup',browser.close(),5000)}
+   catch(error){console.error(error.message);process.exitCode=1}
+ }
+}
+}
