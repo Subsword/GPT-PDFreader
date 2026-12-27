@@ -31,7 +31,7 @@ export async function initialize(receive,flush){
      else ack()
    }else receive(m.method,m.params||{})
  })
- const host=await request('ui/initialize',{protocolVersion:'2026-01-26',appInfo:{name:'probability-reader',version:'19.2.0'},appCapabilities:{availableDisplayModes:['inline','pip','fullscreen']}})
+ const host=await request('ui/initialize',{protocolVersion:'2026-01-26',appInfo:{name:'probability-reader',version:'19.2.1'},appCapabilities:{availableDisplayModes:['inline','pip','fullscreen']}})
  notify('ui/notifications/initialized')
  return host
 }
