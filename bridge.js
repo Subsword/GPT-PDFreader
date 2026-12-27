@@ -17,7 +17,7 @@ export function request(method,params,timeout=8000){
    parent.postMessage({jsonrpc:'2.0',id:key,method,params},origin)
  })
 }
-export async function initialize(receive){
+export async function initialize(receive,flush){
  window.addEventListener('message',event=>{
    if(event.source!==parent||origin!=='*'&&event.origin!==origin)return
    const m=event.data
@@ -26,10 +26,12 @@ export async function initialize(receive){
      if(pending.has(m.id)&&event.origin&&event.origin!=='null')origin=event.origin
      pending.get(m.id)?.(m)
    }else if(m.method==='ui/resource-teardown'||m.method==='ping'){
-     parent.postMessage({jsonrpc:'2.0',id:m.id,result:{}},origin)
+     const ack=()=>parent.postMessage({jsonrpc:'2.0',id:m.id,result:{}},origin)
+     if(m.method==='ui/resource-teardown')Promise.race([flush(),new Promise(r=>setTimeout(r,2000))]).then(ack,ack)
+     else ack()
    }else receive(m.method,m.params||{})
  })
- const host=await request('ui/initialize',{protocolVersion:'2026-01-26',appInfo:{name:'probability-reader',version:'15.1.0'},appCapabilities:{availableDisplayModes:['inline','pip','fullscreen']}})
+ const host=await request('ui/initialize',{protocolVersion:'2026-01-26',appInfo:{name:'probability-reader',version:'15.5.0'},appCapabilities:{availableDisplayModes:['inline','pip','fullscreen']}})
  notify('ui/notifications/initialized')
  return host
 }

@@ -22,9 +22,21 @@ const uiFiles = new Map([
   ['/host.js', ['host.js', 'text/javascript; charset=utf-8']],
   ['/host.css', ['host.css', 'text/css; charset=utf-8']],
 ])
-const assetEnv = {DB:database(),ASSETS:{async fetch(req){
+// In-memory store for this synthetic session only. No real buckets, user data or disk writes.
+const fakeObjects=new Map()
+let fakeVersion=0
+const fakeBucket={
+ async get(k){const o=fakeObjects.get(k);if(!o)return null
+  return {etag:o.etag,body:o.body,json:()=>new Response(o.body).json(),text:()=>new Response(o.body).text(),arrayBuffer:()=>new Response(o.body).arrayBuffer()}},
+ async put(k,body,{onlyIf}={}){if(!k.startsWith('ink/v1/synthetic-demo/'))throw Error('Synthetic notes only')
+  if(onlyIf?.etagMatches&&fakeObjects.get(k)?.etag!==onlyIf.etagMatches||onlyIf?.etagDoesNotMatch&&fakeObjects.has(k))return null
+  const obj={etag:String(++fakeVersion),body};fakeObjects.set(k,obj);return obj},
+ async delete(keys){for(const k of [keys].flat())fakeObjects.delete(k)}
+}
+const annotated=/^\/annotated\/(?:prob1|prob2|logic1|phys1)\.pdf$/
+const assetEnv = {DB:database(),BUCKET:fakeBucket,ASSETS:{async fetch(req){
   const path = new URL(req.url).pathname
-  if (!(path === '/notes.pdf' || allowPage.test(path) || /^\/books\/(prob2|logic1|phys1)\/([1-9]|1[0-8])\.bin$/.test(path))) return new Response(null,{status:404})
+  if (!(path === '/notes.pdf' || allowPage.test(path) || /^\/books\/(prob2|logic1|phys1)\/(?:([1-9]|1[0-8])\.bin|original\.pdf)$/.test(path))) return new Response(null,{status:404})
   try {
     const bytes = await readFile(fromRoot('dist/client',path.slice(1)))
     return new Response(req.method === 'HEAD' ? null : bytes, {
@@ -54,7 +66,7 @@ async function route(req, res, worker, port){
   if (url.pathname === '/favicon.ico') return send(204)
   const widget = url.pathname === '/widget'
   const rpc = url.pathname === '/mcp'
-  if (!widget && !rpc && url.pathname !== '/notes.pdf' && !allowPage.test(url.pathname) &&
+  if (!widget && !rpc && !annotated.test(url.pathname) && url.pathname !== '/notes.pdf' && !allowPage.test(url.pathname) &&
       !/^\/page\/(?:[1-9]|1[0-8])\.webp$/.test(url.pathname)) return send(404,'Not found')
   if (rpc ? method !== 'POST' : !['GET','HEAD'].includes(method)) return send(405,'',{Allow:rpc?'POST':'GET, HEAD'})
   let body
@@ -63,7 +75,7 @@ async function route(req, res, worker, port){
     const chunks=[]; let size=0
     for await (const chunk of req) {
       size+=chunk.length
-      if(size>16*1024) return send(413,'RPC body is too large')
+      if(size>80*1024) return send(413,'RPC body is too large')
       chunks.push(chunk)
     }
     body=Buffer.concat(chunks)
@@ -71,7 +83,7 @@ async function route(req, res, worker, port){
   // /widget is the Worker's own rendered HTML, not a duplicate frontend.
   if (widget) url.pathname='/'
   const response = await worker.fetch(new Request(url, {
-    method,...(body?{body,headers:{'Content-Type':'application/json','oai-authenticated-user-id':'synthetic-demo'}}:{}),
+    method,headers:{'oai-authenticated-user-id':'synthetic-demo',...(body?{'Content-Type':'application/json'}:{})},...(body?{body}:{}),
   }),assetEnv)
   return send(response.status,Buffer.from(await response.arrayBuffer()),{
     ...Object.fromEntries(response.headers),...(widget?{'Content-Security-Policy':frameCsp}:{}),
