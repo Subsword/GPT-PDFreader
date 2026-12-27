@@ -102,6 +102,7 @@ export async function directory(name,a,db,owner,catalog){
  if(name==='save_preference'){
    ensure(typeof a.value==='string'&&typeof a.key==='string'&&((a.key.startsWith('sort:')&&a.value.length<16000&&Array.isArray(JSON.parse(a.value))&&JSON.parse(a.value).every(id=>d.get(id)?.parent===a.key.slice(5)))||
      (a.key.startsWith('hide:')&&a.value==='1')||
+     (a.key==='organize:auto'&&['1','0'].includes(a.value))||
      (a.key.startsWith('rule:')&&a.value.length<=1600)||
      (a.key.startsWith('prefer:')&&(!a.value||d.get(a.value))))&&a.key.length<=400)
    ensure(Number.isSafeInteger(a.revision)&&a.revision>=0)

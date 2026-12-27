@@ -88,7 +88,7 @@
 </dialog>
     <section id="ask" hidden aria-label="圈选问题">
       <div id="clip" hidden><button id="inspect"><img id="thumb" alt="查看选区"><span id="clipname"></span></button><button data-icon="x" id="clear" aria-label="取消提问"></button></div>
-      <form><textarea id="q" rows="2" maxlength="1400" aria-label="问题" placeholder="这一步是怎么推出来的？"></textarea>
+      <form><textarea id="q" rows="2" enterkeyhint="send" aria-keyshortcuts="Enter Control+Enter" title="Enter 或 Ctrl+Enter 发送，Shift+Enter 换行" maxlength="1400" aria-label="问题" placeholder="这一步是怎么推出来的？"></textarea>
         <footer><small id="mode">网页预览 · 不发送</small><button id="send" type="submit"><span>预览提问</span><i data-icon="plane"></i></button></footer>
       </form><div role="status" id="status"></div>
     </section>

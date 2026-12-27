@@ -345,7 +345,7 @@ async function render(page,reopen=false){
  }
 }
 function setCrop(on){
- if(on&&clip){placeAsk();$('q').focus();return}
+ if(on&&clip){focusQuestion();return}
  if(on)$('anchor').hidden=true
  $('crop').hidden=!on;$('rect').hidden=true;$('hint').hidden=!on
  $('select').classList.toggle('active',on)
@@ -365,7 +365,12 @@ function linesOf(runs){
  return rows.map(r=>r.cells.sort((a,b)=>a.x-b.x).map(c=>c.line).join('')).join('\n')
 }
 const crop=$('crop'),pos=e=>{const r=crop.getBoundingClientRect();return [Math.min(r.width,Math.max(0,e.clientX-r.x)),Math.min(r.height,Math.max(0,e.clientY-r.y))]}
-crop.onpointerdown=e=>{if(e.button!==0||!e.isPrimary)return;crop.setPointerCapture(e.pointerId);origin=pos(e)}
+crop.onpointerdown=e=>{
+ if(e.button!==0||!e.isPrimary)return
+ // A touch-generated mouse down after the drag can blur the input again.
+ if(e.pointerType!=='mouse'&&e.cancelable)e.preventDefault()
+ crop.setPointerCapture(e.pointerId);origin=pos(e)
+}
 crop.onpointermove=e=>{
 if(!origin||!e.isPrimary)return
 let [a,b]=origin,[u,v]=pos(e)
@@ -373,7 +378,7 @@ box={x:Math.min(a,u),y:Math.min(b,v),w:Math.abs(a-u),h:Math.abs(b-v)}
 $('rect').hidden=false;$('rect').style.cssText=`left:${box.x}px;top:${box.y}px;width:${box.w}px;height:${box.h}px`
 }
 crop.onpointercancel=()=>setCrop(false)
-crop.onpointerup=async e=>{
+crop.onpointerup=e=>{
 if(!origin||!e.isPrimary)return
 crop.onpointermove(e);origin=null
 if(box.w<8||box.h<8){$('rect').hidden=true;return}
@@ -403,7 +408,20 @@ clip={book:doc.key,page:n,rect:{x:x/r.width,y:y/r.height,w:w/r.width,h:h/r.heigh
 $('thumb').src=clip.image;$('clipname').textContent='第 '+n+' 页 · 查看选区'
 $('clip').hidden=false;$('status').textContent=''
 $('q').placeholder='这一步是怎么推出来的？'
-setCrop(false);$('ask').hidden=false;placeAsk()
+setCrop(false);focusQuestion()
+}
+function focusQuestion(){
+ const selected=clip,field=$('q'),ask=$('ask')
+ if(!selected||busy)return
+ ask.hidden=false
+ placeAsk()
+ // Keep focus within the originating pointer gesture for touch keyboards.
+ field.focus({preventScroll:true})
+ requestAnimationFrame(()=>{
+   if(clip!==selected||ask.hidden||busy||document.querySelector('dialog[open]'))return
+   if(document.activeElement===document.body&&document.hasFocus())field.focus({preventScroll:true})
+   placeAsk()
+ })
 }
 function placeAsk(){
  if(!clip)return
@@ -441,6 +459,26 @@ function preview(){
 $('inspect').onclick=preview
 $('close').onclick=$('edit').onclick=()=>$('preview').close()
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText(compose(false));$('copy').textContent='已复制'}catch{$('notice').textContent='请选中文字后复制。'}}
+const askBox=$('q')
+let composing=false,keepBreak=false
+askBox.addEventListener('compositionstart',()=>{composing=true})
+askBox.addEventListener('compositionend',()=>{composing=false})
+askBox.addEventListener('blur',()=>{composing=keepBreak=false})
+function submitSelection(e){
+ if(e.defaultPrevented||!e.cancelable||keepBreak||e.isComposing||composing)return
+ e.preventDefault()
+ if(!busy&&!e.repeat&&clip&&!$('send').disabled)$('send').click()
+}
+askBox.addEventListener('keydown',e=>{
+ if(e.key!=='Enter')return
+ keepBreak=e.shiftKey||e.altKey||e.metaKey||composing||e.isComposing||e.keyCode===229
+ submitSelection(e)
+})
+askBox.addEventListener('keyup',()=>{keepBreak=false})
+// Some software keyboards only dispatch beforeinput.
+askBox.addEventListener('beforeinput',e=>{
+ if(['insertLineBreak','insertParagraph'].includes(e.inputType))submitSelection(e)
+})
 document.querySelector('#ask form').onsubmit=async e=>{
  e.preventDefault()
  if(!host)return preview()
@@ -1239,11 +1277,7 @@ try{ink=inkReader({tool,digest,canWrite(){
  }catch{notice('请在私人站点打开笔记 PDF')}
 }})}catch{notice('手写工具暂不可用，可继续阅读')}
 const kb=directoryUI({$,button,el,tool,openNote,restore,notice,answerView})
-organizer({$,tool,button,el,kb,sendTask,canStay,answerView,resume(){
- const mark=positions.get(lastBook)
- if(kb.visible()&&mark&&documents.some(b=>b.key===lastBook&&b.fingerprint===mark.fingerprint)){
-   $('kbHome').click();openBook(lastBook)
- }
-}})
+// Keep the current thread and the underlying library or reader mounted.
+organizer({$,tool,button,el,kb,answerView,sendTask:prompt=>sendTask(prompt,true)})
 drawShelf()
 connect()

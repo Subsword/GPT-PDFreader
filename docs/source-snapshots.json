@@ -206,6 +206,28 @@
         "widget.js",
         "worker.mjs"
       ]
+    },
+    {
+      "tag": "v2.0.0",
+      "source_commit": "9f354eca2d91b10c0815649762f059b35ab99276",
+      "method": "Reviewed portable source adaptation; source history and private build products excluded.",
+      "changed_reviewed_source_paths": [
+        "bridge.js",
+        "directory.css",
+        "directory.js",
+        "directory.mjs",
+        "organize.html",
+        "organize.js",
+        "organize.mjs",
+        "widget.css",
+        "widget.html",
+        "widget.js",
+        "worker.mjs"
+      ],
+      "source_revision": "19.6.1 R3",
+      "protocol_version": "19.6.1+rev3",
+      "public_version": "2.0.0",
+      "previous_product_line": "1.0.0"
     }
   ]
 }
