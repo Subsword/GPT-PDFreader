@@ -1,10 +1,10 @@
 {
   "name": "probability-chat-plugin",
-  "version": "10.1.0",
+  "version": "15.5.0",
   "private": true,
   "type": "module",
   "engines": {
-    "node": ">=22.12.0"
+    "node": ">=22.13.0"
   },
   "scripts": {
     "build": "node build.mjs --demo",
@@ -12,15 +12,30 @@
     "build:private": "node build.mjs --private",
     "dev": "npm run build:demo && node demo/server.mjs",
     "start:demo": "node demo/server.mjs",
-    "test": "node verify.mjs",
-    "test:demo": "node verify.mjs",
-    "test:reader": "node verify.mjs --browser",
+    "test": "npm run build:demo && node verify.mjs --protocol",
+    "test:demo": "npm test",
+    "test:reader": "node verify.mjs",
     "test:browser": "node tests/demo-browser.mjs",
-    "test:sync": "python tests/demo-sync.py"
+    "test:sync": "python tests/demo-sync.py",
+    "db:generate": "drizzle-kit generate",
+    "test:shelf": "node verify.mjs --shelf",
+    "test:controls": "node verify.mjs --controls",
+    "prepare:site": "node scripts/prepare-site.mjs",
+    "test:ink": "node tests/ink.mjs && python tests/ink_pdf.py",
+    "package:site": "python scripts/package-site.py"
   },
   "devDependencies": {
     "esbuild": "0.27.7",
     "playwright-core": "1.66.1",
-    "sharp": "0.34.5"
+    "sharp": "0.34.5",
+    "drizzle-kit": "0.31.11",
+    "drizzle-orm": "0.45.4"
+  },
+  "dependencies": {
+    "katex": "0.19.2",
+    "marked": "18.4.4",
+    "pdfjs-dist": "4.10.38",
+    "fflate": "0.8.2",
+    "pdf-lib": "1.17.1"
   }
 }

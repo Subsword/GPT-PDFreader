@@ -2,6 +2,8 @@ import { readFileSync as read, writeFileSync as write, mkdirSync, copyFileSync, 
 import { join, resolve, relative, isAbsolute, sep } from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
+import { createHash } from 'node:crypto'
+import { gzipSync, deflateRawSync } from 'node:zlib'
 import { build } from 'esbuild'
 import { generateDemoAssets } from './scripts/generate-demo-assets.mjs'
 
@@ -18,7 +20,7 @@ function checkPrivateConfig(){
     throw Error('SITE_URL must be an HTTPS origin with no credentials, path, query or fragment.')
   const doc=json(join(root,'library.json')).find(d=>d.id===1),texts=json(join(root,'docs','1.json'))
   if(!doc||typeof doc.title!=='string'||doc.pages!==18||!Array.isArray(doc.toc)||!Array.isArray(texts)||texts.length!==18||!texts.every(t=>typeof t==='string'))
-    throw Error('V10 requires book 1, 18 pages, title, toc and an 18-element transcript array.')
+    throw Error('The primary fixture requires book 1, 18 pages, title, toc and an 18-element transcript array.')
   return {pdf:join(root,'docs','1.pdf'),doc,texts,site:url.origin}
 }
 const cfg=demo?null:checkPrivateConfig()
@@ -38,7 +40,10 @@ if(demo){
   copyFileSync(cfg.pdf,join(client,'notes.pdf'))
   execFileSync(process.env.PYTHON||'python',['render_pages.py','--client-dir',client],{stdio:'inherit'})
 }
-// V10 source is kept byte-compatible with the owner's development checkout.
+// Keep the archived runtime imports intact and bundle only reviewed local assets.
+Object.assign(doc,{key:'prob1',edition:'v1',subject:'概率论',fingerprint:createHash('sha256').update(read(join(client,'notes.pdf'))).digest('hex')})
+if(demo)doc.toc[6][0]='条件概率'
+mkdirSync('outputs',{recursive:true})
 const localOnly={name:'local-reader-inputs',setup(b){
   b.onResolve({filter:/^\.\.\/probability-notes\/dist\/client\/art\.js$/},()=>({path:resolve('scripts/reader-icons.mjs')}))
   b.onLoad({filter:/.*/,namespace:'file'},({path})=>{
@@ -47,18 +52,45 @@ const localOnly={name:'local-reader-inputs',setup(b){
       throw Error('Widget imports must resolve inside this checkout.')
   })
 }}
+const catalog=[{...doc,module:1}]
+if(demo){
+  for(const [key,title,subject,module] of [['prob2','Demo Probability','概率论',2],['logic1','Demo Logic','数字电路与设计',1],['phys1','Demo Physics','大学物理',1]]){
+    const dir=join(client,'books',key)
+    const {doc:fixture}=await generateDemoAssets(dir,catalog.length)
+    const pdf=read(join(dir,'notes.pdf'))
+    write(join(dir,'original.pdf'),pdf)
+    catalog.push({...fixture,key,subject,title,module,edition:'v1',fingerprint:createHash('sha256').update(pdf).digest('hex')})
+    for(let page=1;page<=fixture.pages;page++){
+      const {image,...layout}=json(join(dir,'pages',page+'.json'))
+      const metadata=gzipSync(JSON.stringify(layout)),length=Buffer.alloc(4)
+      length.writeUInt32LE(metadata.length)
+      write(join(dir,page+'.bin'),Buffer.concat([length,metadata,Buffer.from(image,'base64')]))
+    }
+  }
+}
+mkdirSync(join(client,'books'),{recursive:true})
+write(join(client,'books/catalog.json'),JSON.stringify(catalog))
+const importer=await build({entryPoints:['pdf-import.js'],bundle:true,format:'iife',write:false,minify:true,
+  define:{'import.meta.url':'"https://invalid.local/"'},target:'es2022',platform:'browser'})
+const bytes=gzipSync(importer.outputFiles[0].contents,{level:9})
+const count=Math.ceil(bytes.length/110000)
+mkdirSync(join(client,'import'),{recursive:true})
+for(let j=0;j<count;j++)write(join(client,'import',j+'.bin'),bytes.subarray(j*110000,(j+1)*110000))
+copyFileSync('node_modules/pdfjs-dist/LICENSE',join(client,'import/LICENSE.txt'))
+const styles=await build({entryPoints:['widget.css','ink.css'],outdir:'dist',minify:true,write:false,charset:'utf8'})
+const packedCSS=deflateRawSync(styles.outputFiles.map(f=>f.text).join(''),{level:9}).toString('base64')
 const built=await build({
   plugins:[localOnly],
-  entryPoints:['widget.js'],define:{BOOK:JSON.stringify(doc),SITE:JSON.stringify(site),TEXTS:JSON.stringify(texts)},
+  entryPoints:['widget.js'],define:{PACKED_CSS:JSON.stringify(packedCSS),BOOK:JSON.stringify(doc),SITE:JSON.stringify(site),BOOKS:JSON.stringify(catalog.map(({toc,...b})=>b)),FALLBACK:JSON.stringify(texts[6]),COMPONENT_PARTS:String(count),COMPONENT_HASH:JSON.stringify(createHash('sha256').update(bytes).digest('hex'))},
   charset:'utf8',bundle:true,write:false,platform:'browser',format:'iife',target:['chrome90','safari15'],minify:true
 })
-const page=read('widget.html','utf8').replace('/* CSS */',()=>read('widget.css','utf8'))
+const page=read('widget.html','utf8').replace('<!-- INK -->',()=>read('ink.html','utf8'))
   .replace('/* JS */',()=>built.outputFiles[0].text.replace(/<\/script/gi,'<\\/script'))
 if(Buffer.byteLength(page)>90000)throw Error('Keep the MCP HTML within 90,000 bytes')
 write(join(client,'index.html'),page)
-write(join(server,'index.js'),read('worker.mjs','utf8')
- .replace('PAGE_TEXT',()=>JSON.stringify(texts))
- .replace('WIDGET_HTML',()=>JSON.stringify(page))
- .replace('SITE_URL',()=>JSON.stringify(site)))
+const worker=await build({entryPoints:['worker.mjs'],bundle:true,write:false,platform:'neutral',format:'esm',
+  mainFields:['module','main'],conditions:['import'],minify:true,charset:'utf8',target:'es2022',
+  define:{COMPONENT_PARTS:String(count),CATALOG:JSON.stringify(catalog),PAGE_TEXT:JSON.stringify(texts),WIDGET_HTML:JSON.stringify(page),BOOK:JSON.stringify(doc)}})
+write(join(server,'index.js'),worker.outputFiles[0].contents)
 if(demo)write(marker,JSON.stringify({schema:1,synthetic:true,pages:18})+'\n')
 console.log('Built '+(demo?'synthetic demo → dist/':'private reader → dist-private/ (not deployed)')+'; '+doc.pages+' pages, widget '+Buffer.byteLength(page)+' bytes.')

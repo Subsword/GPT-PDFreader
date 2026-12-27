@@ -46,7 +46,7 @@ window.addEventListener('message',async event=>{
   try{
     if(m.method==='ui/notifications/initialized'){
       initialized=true
-      const opening=await rpc('tools/call',{name:'open_probability_reader',arguments:{page:initialPage}})
+      const opening=await rpc('tools/call',{name:'open_probability_reader',arguments:candidate?{page:initialPage}:{}})
       post({method:'ui/notifications/tool-result',params:opening})
       announce('本地模拟宿主已连接。')
       return
@@ -57,7 +57,7 @@ window.addEventListener('message',async event=>{
       result={protocolVersion:m.params?.protocolVersion,hostInfo:{name:'Local development simulator',version:'1.0.0'},
         hostCapabilities:{message:{text:{},image:{}}},hostContext:hostContext()}
     }else if(m.method==='tools/call'){
-      if(m.params?.name!=='read_probability_page')throw Error('本地演示仅允许读取合成样页')
+      if(!['read_probability_page','list_knowledge','list_documents','get_knowledge','list_topics','read_reader_ink','save_reader_ink'].includes(m.params?.name))throw Error('此操作不在本地合成演示范围内')
       result=await rpc('tools/call',m.params)
     }else if(m.method==='ui/request-display-mode'){
       if(!['inline','fullscreen'].includes(m.params?.mode))throw Error('此演示支持 inline 和 fullscreen')
@@ -66,6 +66,12 @@ window.addEventListener('message',async event=>{
       document.body.dataset.mode=mode
       result={mode}
       post({method:'ui/notifications/host-context-changed',params:hostContext()})
+    }else if(m.method==='ui/open-link'){
+      const link=new URL(m.params?.url,origin)
+      if(link.origin!==origin||!/^\/annotated\/(?:prob1|prob2|logic1|phys1)\.pdf$/.test(link.pathname)||link.search||link.hash)throw Error('只打开本地合成笔记')
+      const anchor=document.querySelector('#demo-notes')
+      anchor.href=link.href;anchor.hidden=false;anchor.focus()
+      announce('笔记 PDF 已生成，可点击「打开合成笔记」查看。')
     }else if(m.method==='ui/message'){
       showMessage(m.params)
     }else{
