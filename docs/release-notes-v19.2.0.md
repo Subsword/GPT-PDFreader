@@ -1,3 +1,5 @@
+**正式发布编号：v1.192**；下文的 v19.2.0 是本版来源版本。旧安装包保留原文件名与字节。
+
 ### V19.2.0 · 从一批收藏里找到某轮问答，整理后还能撤销
 
 - **找回原文**：可以按问题、某轮追问、公式原文或页码查找；从命中结果定位原文。全局回顾里的相关收藏可以打开、逐层返回或隐藏。
@@ -8,4 +10,4 @@
 
 下载 **PDFReader-v19.2.0-Sites.zip**。首次安装为未绑定的空实例，需要自己的 Sites/MCP 权限。升级请保留原站点身份、D1/R2 和已应用的迁移；当前迁移序列至 `0007_edit_receipts.sql`。GitHub 标签本身不部署到 ChatGPT。
 
-[协作与验收报告](https://github.com/Subsword/probability-chat-plugin/blob/v19.2.0/docs/release-v19.2.0.md) · [安装说明](https://github.com/Subsword/probability-chat-plugin/blob/v19.2.0/INSTALL.md)
+[协作与验收报告](https://github.com/Subsword/probability-chat-plugin/blob/v1.192/docs/release-v19.2.0.md) · [安装说明](https://github.com/Subsword/probability-chat-plugin/blob/v1.192/INSTALL.md)

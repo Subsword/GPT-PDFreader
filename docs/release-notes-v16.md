@@ -1,3 +1,5 @@
+**正式发布编号：v1.160**；下文的 v16.0.0 是本版来源版本。旧安装包保留原文件名与字节。
+
 ### 这版能做什么
 
 - 从书架进入全局知识库。按分类跨书查看已存问答；在阅读器内也可限于本页、本书或本学科。
@@ -8,4 +10,4 @@
 
 下载 **PDFReader-v16.0.0-Sites.zip**，按包内 `INSTALL.md` 创建自己的私人空实例。升级已有实例须保留原 D1/R2 与权限，运行至 `0003_knowledge_tree`，不要清空数据或另建书架。GitHub 发版不会重新部署原站。
 
-[协作与验收报告](https://github.com/Subsword/probability-chat-plugin/blob/v16.0.0/docs/release-v16.md)
+[协作与验收报告](https://github.com/Subsword/probability-chat-plugin/blob/v1.160/docs/release-v16.md)

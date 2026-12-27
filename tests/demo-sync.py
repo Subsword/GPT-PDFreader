@@ -28,6 +28,10 @@ def init(p):
     for n in CORE: write(p,n,('# synthetic '+n+'\n').encode())
 
 def main():
+    # Two-component public release numbers are valid Git tags, not npm versions.
+    import runpy
+    syntax=runpy.run_path(str(SCRIPT))['TAG']
+    assert syntax.fullmatch('v1.192') and syntax.fullmatch('v1.192.1') and not syntax.fullmatch('v1.192/unsafe')
     with tempfile.TemporaryDirectory() as temp:
         root=Path(temp); s=root/'private'; d=root/'collaboration'
         init(s); write(s,'dist/private.pdf',MARK); base=add(s,'private initial')

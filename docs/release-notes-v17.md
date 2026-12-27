@@ -1,3 +1,5 @@
+**正式发布编号：v1.170.1**；下文的 v17.0.1 是本版来源版本。旧安装包保留原文件名与字节。
+
 ### 这版能做什么
 
 - 新增智能整理：按增量、全部、学科或目录选择范围，向当前 ChatGPT 对话发起分批整理，刷新后先看草稿，再确认勾选项。
@@ -8,4 +10,4 @@
 
 下载 **PDFReader-v17.0.1-Sites.zip**。首次安装得到私人空书架；升级现有实例请按 `INSTALL.md` 保留原绑定和 D1/R2，按序运行至 `0004_organize_jobs`。应用或撤销应先用合成收藏演练；真实账号中的手动修改不应被覆盖。
 
-[协作与验收报告](https://github.com/Subsword/probability-chat-plugin/blob/v17.0.1/docs/release-v17.md)
+[协作与验收报告](https://github.com/Subsword/probability-chat-plugin/blob/v1.170.1/docs/release-v17.md)

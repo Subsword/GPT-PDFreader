@@ -6,7 +6,7 @@
 
 | 对象 | 依据 |
 | --- | --- |
-| 协作基线 | 上一版 [v15.5.0](https://github.com/Subsword/probability-chat-plugin/releases/tag/v15.5.0)，保留阅读、圈选、收藏与独立手写 PDF |
+| 协作基线 | 上一版 [v15.5.0](https://github.com/Subsword/probability-chat-plugin/releases/tag/v1.155)，保留阅读、圈选、收藏与独立手写 PDF |
 | V16 来源 | 原功能提交 `6b0b7f1`，包版本 `16.0.0`；本标签是净源码移植，不导入原仓库历史 |
 | GitHub 安装包 | `PDFReader-v16.0.0-Sites.zip`，空书架，须用自己的私人 Sites、D1 和 R2 |
 | 原站验收 | 私人原站将 V16 功能与后续 V17 **合并上线**。下文平板记录能验证 V16 的功能路径，不能当作这个 GitHub 标签独立部署的真机结果 |

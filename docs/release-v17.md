@@ -6,7 +6,7 @@
 
 | 版本 | 内容 |
 | --- | --- |
-| [v16.0.0](https://github.com/Subsword/probability-chat-plugin/releases/tag/v16.0.0) | 全局知识库、分类与跨书查找。详见 [V16 报告](release-v16.md)。 |
+| [v16.0.0](https://github.com/Subsword/probability-chat-plugin/releases/tag/v1.160) | 全局知识库、分类与跨书查找。详见 [V16 报告](release-v16.md)。 |
 | 17.0.0：`85c7fdb` | 对话分批建议、增量、任务草稿、预览、勾选确认、撤销及冲突保护。 |
 | **17.0.1：`1a99bb7`** | 修正取消后仍显示待确认、相同分类误呈为变更两处问题。GitHub 标签与空书架安装包直接采用该补丁，不需要先装 17.0.0。没有额外迁移。 |
 
