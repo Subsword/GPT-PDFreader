@@ -1,0 +1,35 @@
+# PDF阅读器 · 版本记录
+
+V15 为首个正式版。此前版本保留为预发布。
+
+## [V15.5 · 可编辑手写笔记](https://github.com/Subsword/probability-chat-plugin/releases/tag/v15.5.0)
+
+新增四种画笔、橡皮、套索、撤销/重做，支持草稿与独立笔记 PDF，不覆盖原文件。修正宿主连接与打开目标页的时序；原有书架、知识库和旧阅读工具保留。[协作与验收报告](docs/release-v15.5.md) 区分私人原站真机结果、协作库验证与未测项。
+
+## [V15.1 · 独立部署版](https://github.com/Subsword/probability-chat-plugin/releases/tag/v15.1.0)
+
+新增空书架、独立部署包和 [安装说明](INSTALL.md)。按 ChatGPT Sites 的 Worker、D1、R2 与 MCP 约定配置新实例，沿用 V15 阅读与收藏功能。
+
+## [V15 · PDF阅读器首个正式版](https://github.com/Subsword/probability-chat-plugin/releases/tag/v15.0.0)
+
+首个正式版，整合多学科书架、圈选提问、知识库浮窗回顾与手势阅读。根据平板使用反馈，将删除入口移到添加按钮右侧，进入删除模式后才显示卡片删除按钮，点「完成」收起。
+
+## [V14 · 双指缩放、滑动翻页与快速切书](https://github.com/Subsword/probability-chat-plugin/releases/tag/v14.0.0-preview)
+
+新增双指缩放、左右滑动翻页、前后各两页预取和书架回收站，首页标题改为「我的PDF」。参考项目方提供的菜单示意图，点书名即可切换同一大类下的 PDF。
+
+## [V13 · 统一 PDF阅读器名称](https://github.com/Subsword/probability-chat-plugin/releases/tag/v13.0.0-preview)
+
+将阅读器标题、工具显示名和入口提示统一为「PDF阅读器」。保留原有工具名和历史卡片入口，已有收藏继续可用。
+
+## [V12 · 多学科书架与 PDF 导入](https://github.com/Subsword/probability-chat-plugin/releases/tag/v12.0.0-preview)
+
+新增多学科书架，可添加大类、导入 PDF、切书和继续阅读，收藏按书目区分。使用 Mozilla [PDF.js](https://github.com/mozilla/pdf.js) 生成页面预览和文字层。
+
+## [V11 · 个人知识库与浮窗回顾](https://github.com/Subsword/probability-chat-plugin/releases/tag/v11.0.0-preview)
+
+右侧互动实验换成个人知识库，可以先提问再收藏，点开已存解答就能回到原文。按[知识库一期方案](https://github.com/Subsword/probability-chat-plugin/blob/v11.0.0-preview/docs/phase1.md)实现，使用 [Marked](https://github.com/markedjs/marked) 和 [KaTeX](https://github.com/KaTeX/KaTeX) 展示文字与公式，用 [Drizzle](https://github.com/drizzle-team/drizzle-orm) 管理数据结构。
+
+## 协作基线
+
+[V10.1 独立演示](docs/demo-validation.md) · [V10 源码基线](docs/release-v10.md)

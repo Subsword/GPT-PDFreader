@@ -1,0 +1,72 @@
+{
+  "schema": 1,
+  "initial_source_commit": "f74e7097e714c1fd8f65ff9d1db89ef7cdf2f892",
+  "versions": [
+    {
+      "tag": "v11.0.0-preview",
+      "source_commit": "f92c0118e16bf4f5902dd7c81dd652fb5a5e0706",
+      "exported_core_sha256": "307a144cc6b953b6e3b688114b8f50757d6789a95f6bcb9b6328c5a137eb970f",
+      "changed_core_files": [
+        "bridge.js",
+        "widget.css",
+        "widget.html",
+        "widget.js",
+        "worker.mjs"
+      ]
+    },
+    {
+      "tag": "v12.0.0-preview",
+      "source_commit": "33fd85d4c837927e7fe4b92d0b255a0dccd5a152",
+      "exported_core_sha256": "dcfbd4ee40fb443775a9191847dbdb8f395a1548f173f6d3ae2c65577c5936e4",
+      "changed_core_files": [
+        "widget.css",
+        "widget.html",
+        "widget.js",
+        "worker.mjs"
+      ]
+    },
+    {
+      "tag": "v13.0.0-preview",
+      "source_commit": "212a22d160ab0b7414d72c009d5a088fc02c6c95",
+      "exported_core_sha256": "1d640350c446191981fb09343053ead4f778fb07b5a335265e3ddb6299dd2ad9",
+      "changed_core_files": [
+        "widget.html",
+        "widget.js",
+        "worker.mjs"
+      ]
+    },
+    {
+      "tag": "v14.0.0-preview",
+      "source_commit": "9697b02fbe6bd18b0d6ae2aec22771107ba0c079",
+      "exported_core_sha256": "54b324ea612a57570e7a2f94766da462e8c6c4ef80ce06ee622412aefa5f0c7b",
+      "changed_core_files": [
+        "widget.css",
+        "widget.html",
+        "widget.js",
+        "worker.mjs"
+      ]
+    },
+    {
+      "tag": "v15.0.0",
+      "source_commit": "5ce9ae4dea5e1b6d4942226e621806e9d4803944",
+      "exported_core_sha256": "87393b9c449451a2bf73fedb198faba7d39a46cd2329206b94cf1691d0e1d71e",
+      "changed_core_files": [
+        "widget.css",
+        "widget.html",
+        "widget.js"
+      ]
+    },
+    {
+      "tag": "v15.5.0",
+      "source_commit": "5c38f352b9318fd019e921b732063e4af9da4303",
+      "exported_core_sha256": "95452e23f51a02beb8146c61dcadce394a0d8fdd781008194f9e9ecf3b5643c2",
+      "changed_core_files": [
+        "bridge.js",
+        "widget.html",
+        "widget.js",
+        "worker.mjs"
+      ],
+      "method": "reviewed portable adaptation from release/v15.1; new ink components and portable build/test changes also reviewed"
+    }
+  ]
+}
