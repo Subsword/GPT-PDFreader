@@ -1,0 +1,49 @@
+name: Publish five reviewed PDFReader versions
+on:
+  push:
+    branches: ['ops/publish-v19-v2']
+    paths: ['.github/workflows/publish-v19-v2.yml']
+permissions:
+  contents: write
+concurrency:
+  group: publish-v19-v2-once
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Validate every exact frozen source archive then publish
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = "Subsword/probability-chat-plugin"
+          test "$GITHUB_REF" = "refs/heads/ops/publish-v19-v2"
+          declare -a tags targets titles latests
+          prepare() {
+            local tag="$1" target="$2" expected="$3" title="$4" latest="$5"
+            local folder="$RUNNER_TEMP/reviewed-$tag" asset="PDFReader-$tag-Sites.zip"
+            if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+              echo "Release already exists: $tag; refusing to modify it."
+              return 1
+            fi
+            mkdir "$folder"
+            gh api "repos/$GITHUB_REPOSITORY/tarball/$target" > "$folder.tar.gz"
+            tar -xzf "$folder.tar.gz" -C "$folder" --strip-components=1
+            (cd "$folder"; python scripts/package-site.py; printf '%s  %s\n' "$expected" "outputs/$asset" | sha256sum -c -)
+            cp "$folder/docs/release-notes-$tag.md" "$RUNNER_TEMP/$tag-notes.md"
+            printf '\n\nInstallation ZIP SHA-256: `%s`\n' "$expected" >> "$RUNNER_TEMP/$tag-notes.md"
+            tags+=("$tag"); targets+=("$target"); titles+=("$title"); latests+=("$latest")
+          }
+          prepare "v19.2.0" "834aa09798a386e7897c8fed61611d05a89b2df4" "cc57269e200dabe1a9d41a27166564450324ad31627e0d1f6660e37270bb764e" "V19.2.0 · 知识库与批量整理升级" "--latest=false"
+          prepare "v19.2.1" "e71fd21c1a16a785940f817c3c93bf17bc13a007" "09273e1470f2b2be0a355e42a3f2bc1a141fd82a344043278d02fecfd59b524a" "V19.2.1 · 多选计数与整理要求修复" "--latest=false"
+          prepare "v19.2.2" "52cf22de9c72576edd3542d6667906ed89cc43f4" "c077f9b57f807e203a8abd701b8b8e7914ccd750715aa43424e0912c6c04093e" "V19.2.2 · 数学公式预览与进度修复" "--latest=false"
+          prepare "v19.6.0" "26f425eb75ef2fcfef81e8b5071c276d67960832" "731a8c499b11b82fc418b1dbb953cbc7b24aed40884a5c0303274a59bab1df80" "V19.6.0 · 阅读体验与弱网恢复" "--latest=false"
+          prepare "v2.0.0" "1c498efc1d9534823f3853631d5b42860e158fdb" "fe0b1d86a612f0760273f18b44345d54b287f78ba2785240823fe832e3fa37f0" "v2.0.0 · PDF阅读器第二个正式版" "--latest"
+          for i in "${!tags[@]}"; do
+            tag="${tags[$i]}"; asset="PDFReader-$tag-Sites.zip"
+            gh release create "$tag" "$RUNNER_TEMP/reviewed-$tag/outputs/$asset" --repo "$GITHUB_REPOSITORY" --target "${targets[$i]}" --title "${titles[$i]}" --notes-file "$RUNNER_TEMP/$tag-notes.md" "${latests[$i]}"
+            gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json tagName,url,assets
+          done
