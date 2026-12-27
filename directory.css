@@ -30,3 +30,14 @@ body[data-mode=fullscreen] #globalKB>.kbNav{padding-right:70px}
 #notes small{white-space:normal;overflow-wrap:anywhere}
 #thread button{white-space:normal}
 @media(max-width:760px){.kbGrid{display:flex;position:relative}.kbResults{flex:1;min-width:0;padding:10px}#kbDrawer{display:flex}#kbFolders{display:none;position:absolute;top:52px;bottom:0;left:0;width:min(86%,320px);z-index:1;box-shadow:8px 12px 22px #24335425}.drawer #kbFolders{display:block}.kbNav{gap:1px}.kbNav button{padding:0 6px}.kbNav b{font-size:15px}}
+
+#organizer[open]{display:flex;flex-direction:column;width:min(92vw,680px);max-height:calc(100dvh - var(--bottom) - 28px);margin:14px auto auto;gap:12px}
+#jobBody{overflow:auto;overscroll-behavior:contain;min-height:0}
+#jobActions{display:flex;gap:2px 16px;flex-wrap:wrap;margin:12px 0}
+#jobActions label{margin:3px 0}
+#jobSummary,#jobEstimate{margin:12px 0;border-radius:10px;background:var(--wash);padding:10px 14px;color:#244679}
+#jobDraft section{border-top:1px solid var(--line);padding:12px 0;overflow-wrap:anywhere}
+#jobDraft label{font-weight:bold}
+#jobDraft div{color:var(--teal)}
+#jobDraft small,#newJob small{font-size:14px;white-space:normal}
+#jobMessage:empty{display:none}

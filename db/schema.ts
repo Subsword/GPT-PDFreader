@@ -5,7 +5,7 @@ export const notes = sqliteTable('notes', {
   topic:text().notNull(), title:text().notNull(), tags:text().notNull(), pinned:integer().notNull().default(0),
   created:integer().notNull(), updated:integer().notNull(), deleted:integer(),
   version:integer().notNull().default(1), mutation:text().notNull(),
-  folders:text().notNull().default('[]'), manual:text().notNull().default('[]')
+  organized:integer().notNull().default(0), folders:text().notNull().default('[]'), manual:text().notNull().default('[]')
 }, t=>[primaryKey({columns:[t.owner,t.id]}), index('by_reader').on(t.owner,t.book,t.deleted,t.pinned,t.updated)])
 
 export const turns = sqliteTable('turns',{
@@ -32,3 +32,12 @@ export const topics=sqliteTable('topics',{
  owner:text().notNull(), id:text().notNull(), parent:text().notNull(), name:text().notNull(),
  locked:integer().notNull().default(0), revision:integer().notNull()
 },t=>[primaryKey({columns:[t.owner,t.id]})])
+
+export const organizeJobs=sqliteTable('organize_jobs',{
+ owner:text().notNull(), job:text().notNull(), created:integer().notNull(),
+ config:text().notNull(), revision:integer().notNull(), state:text().notNull()
+},t=>[primaryKey({columns:[t.owner,t.job]})])
+export const organizeItems=sqliteTable('organize_items',{
+ owner:text().notNull(), job:text().notNull(), note:text().notNull(), version:integer().notNull(),
+ ordinal:integer().notNull(), batch:text(), draft:text(), state:text().notNull(), prior:text(), applied:integer()
+},t=>[primaryKey({columns:[t.owner,t.job,t.note]}),index('by_job').on(t.owner,t.job,t.state,t.ordinal)])

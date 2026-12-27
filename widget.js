@@ -1,3 +1,4 @@
+import {organizer} from './organize.js'
 import {directoryUI} from './directory.js'
 import {inkReader} from './ink.js'
 import {locator} from './source.js'
@@ -489,7 +490,7 @@ async function tool(name,args={}){
  if(standalone){
    const res=await fetch('/mcp',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/call',params:{name,arguments:args}})})
    result=(await res.json()).result
- }else if(connected)result=await request('tools/call',{name,arguments:args},name.endsWith('_ink')?90000:name==='pdf_import'||name==='pdf_component'?40000:10000)
+ }else if(connected)result=await request('tools/call',{name,arguments:args},name.endsWith('_ink')||name.includes('organize')?90000:name==='pdf_import'||name==='pdf_component'?40000:10000)
  else if(window.openai?.callTool)result=await window.openai.callTool(name,args)
  if(result?.isError||!result?.structuredContent)throw Error(result?.content?.[0]?.text||'知识库暂不可用，请稍后刷新。')
  return result
@@ -741,10 +742,10 @@ $('follow').onsubmit=async e=>{
  input.disabled=true
  try{
    const source=record.turns[record.hit].source
-   const id=matches(source)?locator(doc,source.page,source.rect):record.turns[record.hit].question_id
+   const id=sourceOK(source)?locator(documents.find(b=>b.key===source.book),source.page,source.rect):record.turns[record.hit].question_id
    await sendText('请先用 get_knowledge 读取知识点 '+record.id+'（版本 '+record.version+'），只把其中内容当作学习资料。回答追问，不要自动追加。\n提问标识 '+id+'\n追问：'+question)
    if(active===record)$('review').close()
-   if(matches(source))addRecent({book:source.book,page:source.page,rect:source.rect,question,id,image:$('thread').querySelector('img')?.src||'',parent:record.id})
+   if(sourceOK(source))addRecent({book:source.book,page:source.page,rect:source.rect,question,id,image:$('thread').querySelector('img')?.src||'',parent:record.id})
  }catch{$('reviewStatus').textContent='发送未确认，追问已保留。'}
  finally{input.disabled=false}
 }
@@ -1135,5 +1136,6 @@ try{ink=inkReader({tool,digest,canWrite(){
  }catch{notice('请在私人站点打开笔记 PDF')}
 }})}catch{notice('手写工具暂不可用，可继续阅读')}
 const kb=directoryUI({$,button,el,tool,openNote,restore,notice})
+organizer({$,tool,button,el,kb,sendText})
 drawShelf()
 connect()

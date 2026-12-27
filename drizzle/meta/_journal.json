@@ -29,6 +29,13 @@
       "when": 1798344327133,
       "tag": "0003_knowledge_tree",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1798344551979,
+      "tag": "0004_organize_jobs",
+      "breakpoints": true
     }
   ]
 }
