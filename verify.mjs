@@ -31,10 +31,10 @@ assert(doc.includes('id="shelfTitle">我的PDF'))
 await rpc('resources/read',{uri:'ui://widget/probability-reader-v13.html'})
 await rpc('resources/read',{uri:'ui://widget/probability-reader-v12.html'})
 const {tools}=await rpc('tools/list')
-assert.equal(tools.length,19)
-assert.equal((await rpc('server/discover')).serverInfo.version,'16.0.0')
-for(const v of ['14','15','15-1','15-5','16'])await rpc('resources/read',{uri:'ui://widget/probability-reader-v'+v+'.html'})
-assert.deepEqual(tools.filter(t=>!t.annotations.readOnlyHint).map(t=>t.name),['save_knowledge','update_knowledge','delete_knowledge','restore_knowledge','change_shelf','add_category','pdf_import','save_reader_ink','edit_directory'])
+assert.equal(tools.length,25)
+assert.equal((await rpc('server/discover')).serverInfo.version,'17.0.1')
+for(const v of ['14','15','15-1','15-5','16','17','17-1'])await rpc('resources/read',{uri:'ui://widget/probability-reader-v'+v+'.html'})
+assert.deepEqual(tools.filter(t=>!t.annotations.readOnlyHint).map(t=>t.name),['save_knowledge','update_knowledge','delete_knowledge','restore_knowledge','change_shelf','add_category','pdf_import','save_reader_ink','edit_directory','create_organize_job','propose_organize_batch','apply_organize_job','undo_organize_job'])
 assert(tools.slice(3).every(t=>!t._meta.ui.resourceUri))
 await rpc('resources/read',{uri:'ui://widget/probability-reader-v10.html'})
 await rpc('resources/read',{uri:'ui://widget/probability-reader-v11.html'})
@@ -140,7 +140,7 @@ try{
          modes.push(m.params.mode)
          result={mode:type==='reject'?'inline':type==='text'?'fullscreen':m.params.mode}
        }else if(m.method==='tools/call'){
-         if(['list_knowledge','list_documents','read_reader_ink','read_directory'].includes(m.params.name))result={isError:true}
+         if(['list_knowledge','list_documents','read_reader_ink','read_directory','get_organize_batch','get_organize_status'].includes(m.params.name))result={isError:true}
          else{
            if(m.params.name!=='read_probability_page')throw Error('Wrong page call')
            result=m.params.arguments.page===7?preview:{isError:true}

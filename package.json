@@ -1,6 +1,6 @@
 {
   "name": "probability-chat-plugin",
-  "version": "16.0.0",
+  "version": "17.0.1",
   "private": true,
   "type": "module",
   "engines": {
@@ -23,7 +23,8 @@
     "prepare:site": "node scripts/prepare-site.mjs",
     "test:ink": "node tests/ink.mjs && python tests/ink_pdf.py",
     "package:site": "python scripts/package-site.py",
-    "test:global": "node tests/global.mjs"
+    "test:global": "node tests/global.mjs",
+    "test:organize": "node tests/organize.mjs"
   },
   "devDependencies": {
     "esbuild": "0.27.7",

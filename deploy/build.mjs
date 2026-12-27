@@ -23,7 +23,7 @@ const ui=await build({entryPoints:['widget.js'],bundle:true,write:false,platform
  }}],
  define:{PACKED_CSS:JSON.stringify(packedCSS),BOOK:'null',BOOKS:'[]',SITE:'""',FALLBACK:'""',COMPONENT_PARTS:parts,COMPONENT_HASH:JSON.stringify(hash)}})
 const bootstrap=await build({entryPoints:['bootstrap.js'],define:{READER:JSON.stringify(deflateRawSync(ui.outputFiles[0].contents,{level:9}).toString('base64'))},bundle:true,minify:true,write:false,platform:'browser',target:['chrome90','safari15']})
-const html=read('widget.html').replace('<!-- DIRECTORY -->',()=>read('directory.html')).replace('<!-- INK -->',()=>read('ink.html'))
+const html=read('widget.html').replace('<!-- ORGANIZE -->',()=>read('organize.html')).replace('<!-- DIRECTORY -->',()=>read('directory.html')).replace('<!-- INK -->',()=>read('ink.html'))
  .replace('/* JS */',()=>bootstrap.outputFiles[0].text.replace(/<\/script/gi,'<\\/script'))
 if(Buffer.byteLength(html)>=90000)throw Error('Widget exceeds size budget')
 const worker=await build({entryPoints:['worker.mjs'],bundle:true,write:false,platform:'neutral',format:'esm',

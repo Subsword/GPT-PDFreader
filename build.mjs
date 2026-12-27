@@ -85,7 +85,7 @@ const built=await build({
   charset:'utf8',bundle:true,write:false,platform:'browser',format:'iife',target:['chrome90','safari15'],minify:true
 })
 const bootstrap=await build({entryPoints:['bootstrap.js'],define:{READER:JSON.stringify(deflateRawSync(built.outputFiles[0].contents,{level:9}).toString('base64'))},bundle:true,minify:true,write:false,platform:'browser',target:['chrome90','safari15']})
-const page=read('widget.html','utf8').replace('<!-- DIRECTORY -->',()=>read('directory.html','utf8')).replace('<!-- INK -->',()=>read('ink.html','utf8'))
+const page=read('widget.html','utf8').replace('<!-- ORGANIZE -->',()=>read('organize.html','utf8')).replace('<!-- DIRECTORY -->',()=>read('directory.html','utf8')).replace('<!-- INK -->',()=>read('ink.html','utf8'))
   .replace('/* JS */',()=>bootstrap.outputFiles[0].text.replace(/<\/script/gi,'<\\/script'))
 if(Buffer.byteLength(page)>90000)throw Error('Keep the MCP HTML within 90,000 bytes')
 write(join(client,'index.html'),page)
