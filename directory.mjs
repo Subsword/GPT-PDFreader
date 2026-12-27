@@ -1,3 +1,4 @@
+import {formulaPreview} from './format.mjs'
 const str={type:'string'},num={type:'integer',minimum:0}
 export function descriptor(name,description,properties,required=[],write=false,model=false){
  return {name,description,inputSchema:{type:'object',properties,required,additionalProperties:false},
@@ -5,9 +6,9 @@ export function descriptor(name,description,properties,required=[],write=false,m
  _meta:{ui:{visibility:model?['model']:['app']},'openai/widgetAccessible':!model}}
 }
 export const directoryTools=[
- descriptor('read_search_index','按版本读取本人收藏索引资料',{ids:{type:'array',items:str,maxItems:8}}),
+ descriptor('read_search_index','按版本读取本人收藏索引资料',{formulas:{type:'array',items:str,maxItems:30},ids:{type:'array',items:str,maxItems:8}}),
  descriptor('save_preference','保存当前账号的知识库设置',{key:str,value:str,revision:num},['key','value','revision'],true),
- descriptor('read_directory','查看本人知识目录',{}),
+ descriptor('read_directory','查看本人知识目录',{stampOnly:{type:'boolean'}}),
  descriptor('edit_directory','本人在目录中确认后新建、调整或锁定分类',{id:str,name:str,parent:str,revision:num,locked:{type:'boolean'}},['name','parent','revision','locked'],true)
 ]
 export function ensure(ok,msg='参数无效或记录已变化，请刷新。'){if(!ok)throw Error(msg)}
@@ -56,8 +57,31 @@ export async function tree({all},catalog){
 }
 export const prefs=ctx=>ctx.all('SELECT key,value,revision FROM reader_prefs WHERE owner=?')
 export async function directory(name,a,db,owner,catalog){
- const ctx=context(db,owner),d=await tree(ctx,catalog)
+ const ctx=context(db,owner)
+ // Every note update increments version (including deletes and undo). Folder and
+ // preference revisions are monotonic. Compute without reading any answer text.
+ let stamp
+ if(name==='read_directory'){
+   const counts=await ctx.q(`SELECT COALESCE(SUM(version),0) AS notes,
+     (SELECT COALESCE(MAX(revision),0) FROM topics WHERE owner=?) AS folders,
+     (SELECT COALESCE(SUM(revision),0) FROM reader_prefs WHERE owner=?) AS prefs
+     FROM notes WHERE owner=?`,owner,owner).first()
+   stamp=[counts.notes,counts.folders,counts.prefs].join('/')
+   if(a.stampOnly===true)return {stamp}
+ }
+ const d=await tree(ctx,catalog)
  if(name==='read_search_index'){
+   if(a.formulas){
+     ensure(Array.isArray(a.formulas)&&a.formulas.length<=30&&a.formulas.every(t=>typeof t==='string'&&t.length<=1200))
+     let budget=100000
+     return {html:a.formulas.map(t=>{
+       if(budget<=0)return null
+       const s=formulaPreview(t)
+       if(!s||s.length>budget)return null
+       budget-=s.length
+       return s
+     })}
+   }
    if(!a.ids)return {manifest:await ctx.all('SELECT id,version FROM notes WHERE owner=? AND deleted IS NULL'),revision:d.revision}
    ensure(Array.isArray(a.ids)&&a.ids.length<=8&&a.ids.every(s=>typeof s==='string'))
    const rows=new Map()
@@ -74,7 +98,7 @@ export async function directory(name,a,db,owner,catalog){
    }
    return {rows:[...rows.values()]}
  }
- if(name==='read_directory')return {lastEdit:(await ctx.q("SELECT request FROM edit_receipts WHERE owner=? AND undo='' ORDER BY created DESC LIMIT 1").first())?.request,books:catalog.map(({subject,key,title})=>({subject,key,title})),rows:d.rows,revision:d.revision,settings:await prefs(ctx)}
+ if(name==='read_directory')return {stamp,lastEdit:(await ctx.q("SELECT request FROM edit_receipts WHERE owner=? AND undo='' ORDER BY created DESC LIMIT 1").first())?.request,books:catalog.map(({subject,key,title})=>({subject,key,title})),rows:d.rows,revision:d.revision,settings:await prefs(ctx)}
  if(name==='save_preference'){
    ensure(typeof a.value==='string'&&typeof a.key==='string'&&((a.key.startsWith('sort:')&&a.value.length<16000&&Array.isArray(JSON.parse(a.value))&&JSON.parse(a.value).every(id=>d.get(id)?.parent===a.key.slice(5)))||
      (a.key.startsWith('hide:')&&a.value==='1')||

@@ -1,8 +1,27 @@
 import {batchUI} from './batch.js'
 import {localIndex,related,pair} from './lookup.js'
-export function directoryUI({$,button,el,tool,openNote,restore,notice}){
+export function directoryUI({$,button,el,tool,openNote,restore,notice,answerView}){
  const index=localIndex(tool),subject=$('subjectFilter'),book=$('bookFilter')
- let books=[]
+ let books=[],stamp,listedStamp,loading,updating=false,checking=false,dirty=false
+ function idle(){
+   return !global.hidden&&!document.hidden&&navigator.onLine!==false&&!sorting&&!loading&&!updating&&$('selection').hidden&&!document.querySelector('dialog[open]')&&!$('kbMenu').open
+ }
+ async function reconcile(force=false){
+   if(!idle()||checking)return
+   checking=true
+   try{
+     const remote=(await tool('read_directory',{stampOnly:true})).structuredContent.stamp
+     if(idle()&&(remote!==listedStamp||dirty||force))await show(true)
+   }catch{
+     dirty=true
+     if(idle())status.textContent='同步中断，保留上次结果，联网后重试。'
+   }finally{checking=false}
+ }
+ setInterval(()=>reconcile(),30000)
+ window.addEventListener('online',()=>reconcile(true))
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)reconcile(true)})
+ window.addEventListener('offline',()=>{dirty=true;if(!global.hidden)status.textContent='已离线，保留上次结果。'})
+ 
  function fillBooks(){
    const value=book.value
    book.replaceChildren(new Option('全部 PDF',''),...books.filter(b=>!subject.value||b.subject===subject.value).map(b=>new Option(b.title,b.key)))
@@ -48,7 +67,13 @@ export function directoryUI({$,button,el,tool,openNote,restore,notice}){
    select.value=current||''
  }
  async function load(){
+   if(loading)return loading
+   loading=readDirectory()
+   try{await loading}finally{loading=null}
+ }
+ async function readDirectory(){
    const data=(await tool('read_directory')).structuredContent
+   stamp=data.stamp
    batch.last(data.lastEdit)
    books=data.books||[]
    const value=subject.value
@@ -129,33 +154,72 @@ export function directoryUI({$,button,el,tool,openNote,restore,notice}){
    }catch{}
    return (await tool('list_knowledge',{deleted:trash,order,pinned:tab==='pin',...(subject.value?{subject:subject.value}:{}),...(book.value?{book:book.value}:{}),...(query?{query}:{}),...(folder?{folder}:{}),offset})).structuredContent
  }
- async function search(more=false){
+ const formulas=new Map()
+ async function typeset(pairs){
+   if(!pairs.length)return
+   const missing=[...new Set(pairs.map(([r])=>r.formula).filter(s=>!formulas.has(s)))]
+   try{
+     if(missing.length){
+       const {html}= (await tool('read_search_index',{formulas:missing})).structuredContent
+       html.forEach((s,i)=>{
+         formulas.set(missing[i],s)
+         if(formulas.size>80)formulas.delete(formulas.keys().next().value)
+       })
+     }
+     for(const [r,node] of pairs){
+       const html=formulas.get(r.formula)
+       if(!html||!node.isConnected)continue
+       const math=answerView(html,'').querySelector('math')
+       if(!math)continue
+       const mark=el('mark')
+       mark.append(math);node.replaceChildren(r.match+' · ',mark)
+       node.className='formulaHit'
+     }
+   }catch{} // The original searchable snippet remains available.
+ }
+ async function search(more=false,keep=false){
+   clearTimeout(timer)
    const v=++seq,query=$('kbSearch').value.trim()
-   if(!more){pane.scrollTop=0;list.replaceChildren()}
+   const previousTrash=trash
+   const fragment=document.createDocumentFragment(),pairs=[]
    $('kbMore').hidden=true;status.textContent='正在查找…'
    try{
      const data=await results(query,more?next:0)
      if(v!==seq)return
      for(const r of data.items){
-       const b=button('',async()=>{if(batch.toggle(r))return;if(trash){await restore(r);await show(true)}else openNote(r)})
+       const b=button('',async()=>{if(trash!==previousTrash||batch.toggle(r))return;if(trash){await restore(r);await show(true)}else openNote(r)})
        b.append(el('strong',(trash?'恢复 · ':r.pinned?'★ ':'')+r.title),el('small',[r.subject,r.bookTitle,'第 '+r.page+' 页',r.unavailable].filter(Boolean).join(' · ')))
-       if(query)b.append(highlight(r.snippet,r.marks||[query]))
-       b.dataset.id=r.id;b.dataset.version=r.version;list.append(b)
+       if(query){
+         const snippet=highlight(r.snippet,r.marks||[query])
+         b.append(snippet)
+         if(r.formula)pairs.push([r,snippet])
+       }
+       b.dataset.id=r.id;b.dataset.version=r.version;fragment.append(b)
      }
-     batch.count();$('batch').disabled=trash
+     if(more)list.append(fragment);else{list.replaceChildren(fragment);if(!keep)pane.scrollTop=0}
+     dirty=false
+     typeset(pairs);batch.count();$('batch').disabled=trash
      next=tab==='recent'?null:data.next;$('kbMore').hidden=next==null
      status.textContent=list.childElementCount?(next?'已显示 ':'共 ')+list.childElementCount+' 条':query?'没有匹配结果':'这里还没有收藏'
-   }catch(e){if(v===seq)status.textContent=e.message}
+   }catch(e){if(v===seq){dirty=true;status.textContent=(list.childElementCount?'保留上次结果 · ':'')+e.message}return false}
+   return v===seq
  }
  async function show(keep=false){
-   const y=keep?pane.scrollTop:memory.y,dy=keep?$('kbFolders').scrollTop:memory.tree
-   global.hidden=false
-   if(!keep){trash=false;folder=memory.folder||'';tab=memory.tab||'';$('kbSort').value=memory.order||'created';$('kbSearch').value='';global.classList.remove('drawer')}
+   const start=++seq,y=keep?pane.scrollTop:memory.y,dy=keep?$('kbFolders').scrollTop:memory.tree
+   global.hidden=false;updating=true
+   if(!keep){trash=false;folder=memory.folder||'';tab=memory.tab||'';$('kbSort').value=memory.order||'created';$('kbSearch').value=memory.query||'';global.classList.remove('drawer')}
    try{
-     await load();if(!get(folder))folder='';draw();await search()
-     while(y>pane.scrollHeight-pane.clientHeight&&next!=null&&!$('kbMore').hidden)await search(true)
+     await load()
+     if(global.hidden)return
+     if(start!==seq){if(!list.childElementCount)draw();return}
+     if(!get(folder))folder=''
+     draw()
+     const snapshot=stamp
+     if(!await search(false,keep))return
+     listedStamp=snapshot
+     while(y>pane.scrollHeight-pane.clientHeight&&next!=null&&!$('kbMore').hidden)if(!await search(true))return
      pane.scrollTop=y||0;$('kbFolders').scrollTop=dy||0
-   }catch(e){status.textContent=e.message}
+   }catch(e){dirty=true;status.textContent=e.message}finally{updating=false}
  }
  function edit(old){
    $('dirHeading').textContent=old?'管理分类':'新建分类'
@@ -165,10 +229,12 @@ export function directoryUI({$,button,el,tool,openNote,restore,notice}){
    $('dirError').textContent=''
    $('dirForm').onsubmit=async e=>{
      e.preventDefault()
+     if(e.target.inFlight)return
+     const form=e.target;form.inFlight=true
      try{
        const r=await tool('edit_directory',{...(old?{id:old.id}:{}),revision,name:$('dirName').value.trim(),parent:$('dirParent').value,locked:$('dirLock').checked})
        tab='';folder=r.structuredContent.id;$('dirDialog').close();await show(true)
-     }catch(e){$('dirError').textContent=e.message}
+     }catch(e){$('dirError').textContent=e.message}finally{form.inFlight=false}
    }
    $('dirDialog').showModal()
  }
@@ -180,16 +246,17 @@ export function directoryUI({$,button,el,tool,openNote,restore,notice}){
  pane.addEventListener('scroll',()=>{if(!global.hidden&&!trash)save()},{passive:true})
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&!global.hidden&&!trash)save()})
  $('kbMenu').onclick=e=>{if(e.target.tagName==='BUTTON')$('kbMenu').open=false}
- $('kbHome').onclick=()=>{batch.mode(false);if(!trash)save();memory={folder,tab,order:$('kbSort').value,y:pane.scrollTop,tree:$('kbFolders').scrollTop};global.hidden=true}
+ $('kbHome').onclick=()=>{batch.mode(false);if(!trash)save();memory={folder,tab,order:$('kbSort').value,y:pane.scrollTop,tree:$('kbFolders').scrollTop,query:$('kbSearch').value};global.hidden=true}
  $('kbDrawer').onclick=()=>global.classList.toggle('drawer')
- $('kbRefresh').onclick=()=>show(true)
+ $('kbRefresh').onclick=()=>{if(!updating)show(true)}
  $('kbTrash').onclick=()=>{trash=!trash;tab='';folder='';draw();search()}
- $('kbSearch').oninput=()=>{clearTimeout(timer);timer=setTimeout(()=>search(),250)}
+ $('kbSearch').oninput=()=>{++seq;clearTimeout(timer);timer=setTimeout(()=>search(),250)}
  $('kbMore').onclick=()=>search(true)
  $('assign').onclick=async()=>{
    const r=current
    try{
      await load()
+     if(!$('review').open||current!==r||$('assignDialog').open)return
      $('correction').value='one'
      options($('dirMain'),r.folders[0])
      const related=$('dirOther');related.replaceChildren()
@@ -201,6 +268,8 @@ export function directoryUI({$,button,el,tool,openNote,restore,notice}){
      $('assignError').textContent=''
      $('assignForm').onsubmit=async e=>{
        e.preventDefault()
+       if(e.target.inFlight)return
+       const form=e.target;form.inFlight=true
        try{
          const folders=[...new Set([$('dirMain').value,...Array.from(related.querySelectorAll(':checked'),c=>c.value)])]
          const res=await tool('update_knowledge',{id:r.id,version:r.version,folders,protect:true})
@@ -213,7 +282,7 @@ export function directoryUI({$,button,el,tool,openNote,restore,notice}){
            $('reviewStatus').textContent='已保存分类'
          }catch(e){$('reviewStatus').textContent='本条分类已保存，附加设置未保存 · '+e.message}
          changed()
-       }catch(e){$('assignError').textContent=e.message}
+       }catch(e){$('assignError').textContent=e.message}finally{form.inFlight=false}
      }
      $('assignDialog').showModal()
    }catch(e){$('reviewStatus').textContent=e.message}
@@ -236,8 +305,8 @@ export function directoryUI({$,button,el,tool,openNote,restore,notice}){
      for(const item of rows){
        const row=el('div')
        const jump=button(item.title,()=>{
-         trail.push({id:r.id,sequence:r.turns[r.hit].sequence,link:true,y:$('reviewBody').scrollTop})
-         openNote({id:item.id,link:true})
+         trail.push({id:r.id,version:r.version,sequence:r.turns[r.hit].sequence,link:true,y:$('reviewBody').scrollTop})
+         openNote({id:item.id,version:item.version,link:true})
        })
        jump.append(el('small',item.subject+' · '+item.bookTitle+' · 第 '+item.turns[0].page+' 页'))
        row.append(jump,button('隐藏',async()=>{
