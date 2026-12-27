@@ -67,6 +67,92 @@
         "worker.mjs"
       ],
       "method": "reviewed portable adaptation from release/v15.1; new ink components and portable build/test changes also reviewed"
+    },
+    {
+      "tag": "v16.0.0",
+      "source_commit": "6b0b7f15867cb341f8aa0a833cef77c848318947",
+      "method": "Reviewed portable source adaptation; source history and private build products excluded.",
+      "changed_reviewed_source_paths": [
+        "bridge.js",
+        "db/schema.ts",
+        "directory.css",
+        "directory.html",
+        "directory.js",
+        "directory.mjs",
+        "drizzle/meta/_journal.json",
+        "knowledge.mjs",
+        "verify.mjs",
+        "widget.html",
+        "widget.js",
+        "worker.mjs"
+      ]
+    },
+    {
+      "tag": "v17.0.0",
+      "source_commit": "85c7fdb04fbadef7f5ff6ccb7d018ae9f416345f",
+      "method": "Reviewed portable source adaptation; source history and private build products excluded.",
+      "changed_reviewed_source_paths": [
+        "bridge.js",
+        "db/schema.ts",
+        "directory.css",
+        "directory.html",
+        "drizzle/meta/_journal.json",
+        "organize.html",
+        "organize.js",
+        "organize.mjs",
+        "verify.mjs",
+        "widget.html",
+        "widget.js",
+        "worker.mjs"
+      ]
+    },
+    {
+      "tag": "v17.0.1",
+      "source_commit": "1a99bb7699a98a958ebee35a84ca431972cf7eee",
+      "method": "Reviewed portable source adaptation; source history and private build products excluded.",
+      "changed_reviewed_source_paths": [
+        "bridge.js",
+        "organize.js",
+        "organize.mjs",
+        "verify.mjs",
+        "worker.mjs"
+      ]
+    },
+    {
+      "tag": "v19.2.0",
+      "source_commit": "d1bc38d20922f2221cf1dc43f021435743309ca8",
+      "method": "Reviewed portable source adaptation; source history and private build products excluded.",
+      "changed_reviewed_source_paths": [
+        "batch.js",
+        "bridge.js",
+        "bulk.mjs",
+        "db/schema.ts",
+        "directory.css",
+        "directory.html",
+        "directory.js",
+        "directory.mjs",
+        "drizzle/0005_preferences.sql",
+        "drizzle/0006_study.sql",
+        "drizzle/0007_edit_receipts.sql",
+        "drizzle/meta/0005_snapshot.json",
+        "drizzle/meta/0006_snapshot.json",
+        "drizzle/meta/0007_snapshot.json",
+        "drizzle/meta/_journal.json",
+        "knowledge.mjs",
+        "lookup.js",
+        "organize.html",
+        "organize.js",
+        "organize.mjs",
+        "rules.js",
+        "study.js",
+        "tests/database.mjs",
+        "tests/knowledge19.mjs",
+        "tests/upgrade19.mjs",
+        "verify.mjs",
+        "widget.html",
+        "widget.js",
+        "worker.mjs"
+      ]
     }
   ]
 }

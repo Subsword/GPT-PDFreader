@@ -69,7 +69,7 @@
 </main>
 <button id="returnMark" hidden>返回刚才位置</button>
 <dialog id="review" aria-labelledby="heading">
-  <div class="eyebrow"><h1 id="heading"></h1><button id="manage">管理</button><button id="dismiss" data-icon="x" aria-label="关闭回顾"></button></div>
+  <div class="eyebrow"><button id="relatedBack" hidden>上一级</button><h1 id="heading"></h1><button id="manage">管理</button><button id="dismiss" data-icon="x" aria-label="关闭回顾"></button></div>
   <div id="reviewBody">
     <small id="meta"></small>
     <form id="editor" hidden>
@@ -78,8 +78,8 @@
       <label>标签<input id="tagsInput" placeholder="用逗号分隔，最多 8 个"></label>
       <footer><button type="button" id="remove">移入回收站</button><button type="button" id="star"></button><button class="primary">保存修改</button></footer>
     </form>
-    <div id="thread"></div>
-    <form id="follow" hidden><textarea rows="2" id="followText" aria-label="追问" maxlength="1400" placeholder="只提问，不自动追加" required></textarea>
+    <div id="studyTabs" hidden><button id="originalTab">原始问答</button><button id="studyTab">整理笔记</button></div><div id="studyView" hidden></div><div id="thread"></div>
+    <details id="related" hidden></details><form id="follow" hidden><textarea rows="2" id="followText" aria-label="追问" maxlength="1400" placeholder="只提问，不自动追加" required></textarea>
       <footer><small>向当前对话发送问题和知识点编号</small><button class="primary">发送追问</button></footer>
     </form>
   </div>

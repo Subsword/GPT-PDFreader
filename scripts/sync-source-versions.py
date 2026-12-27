@@ -13,6 +13,7 @@ import tempfile
 
 BASE = 'f74e7097e714c1fd8f65ff9d1db89ef7cdf2f892'
 CORE = ('bridge.js', 'widget.css', 'widget.html', 'widget.js', 'worker.mjs')
+OPTIONAL = ('batch.js', 'bulk.mjs', 'db/schema.ts', 'directory.css', 'directory.html', 'directory.js', 'directory.mjs', 'drizzle/0005_preferences.sql', 'drizzle/0006_study.sql', 'drizzle/0007_edit_receipts.sql', 'drizzle/meta/0005_snapshot.json', 'drizzle/meta/0006_snapshot.json', 'drizzle/meta/0007_snapshot.json', 'drizzle/meta/_journal.json', 'format.mjs', 'knowledge.mjs', 'lookup.js', 'organize.html', 'organize.js', 'organize.mjs', 'rules.js', 'study.js', 'tests/database.mjs', 'tests/knowledge19.mjs', 'tests/upgrade19.mjs')
 LEDGER = 'docs/source-snapshots.json'
 QUEUE = 'refs/heads/export/source-snapshots'
 OID = re.compile(r'[0-9a-f]{40}\Z')
@@ -145,7 +146,7 @@ def main():
         if tag in names or any(i['tag']==tag for i in ledger['versions']) or run(d,'show-ref','--verify','--quiet','refs/tags/'+tag,check=False).returncode==0: raise Stop('Tag already exists: '+tag)
         if oid(s,commit)!=commit: raise Stop('Unknown source commit: '+commit)
         requested.append((tag,commit)); names.add(tag)
-    core={p:content(d,dest_tree.get(p),p) for p in CORE}
+    core={p:content(d,dest_tree.get(p),p) for p in (*CORE,*OPTIONAL) if p in dest_tree}
     original=prev; plans=[]; payload=[]; ack=set(a.ack_manual); seen_manual=set()
     if run(d,'status','--porcelain','--untracked-files=normal').stdout:
         if a.apply: raise Stop('Destination working tree is dirty. Commit/review your demo or agent changes before exporting. Nothing changed.')
@@ -154,19 +155,23 @@ def main():
         if not ancestor(s,prev,commit) or (prev==commit and (ledger['versions'] or plans)): raise Stop('Versions must advance in original Git history, oldest first.')
         old,new=files(s,prev),files(s,commit)
         paths={p for p in set(old)|set(new) if old.get(p)!=new.get(p)}
-        manual=sorted(p for p in paths if p not in CORE and not excluded(p)); seen_manual.update(manual)
+        manual=sorted(p for p in paths if p not in (*CORE,*OPTIONAL) and not excluded(p)); seen_manual.update(manual)
         print(f'{tag}: {prev[:12]} -> {commit[:12]} | restricted files skipped: {sum(excluded(p) for p in paths)}')
         for p in manual: print('  MANUAL (will NOT export): '+p)
         if set(manual)-ack: raise Stop('Review these non-core paths locally; repeat --ack-manual for each intentional omission. To include a new legitimate source file, review the policy in a separate PR.')
         delta={}; state={}
-        for p in CORE:
-            before=content(s,old.get(p),p); after=content(s,new.get(p),p); current=core[p]
+        for p in (*CORE,*OPTIONAL):
+            if p in OPTIONAL and p not in old and p not in new: continue
+            if p in OPTIONAL and p in old and p not in new: raise Stop('Reviewed source deletion requires a manual migration: '+p)
+            before=content(s,old.get(p),p) if p in old else None
+            after=content(s,new.get(p),p)
+            current=core.get(p)
             if before==after and current!=before: print('  PRESERVE collaboration change: '+p)
             if before!=after and current!=after:
                 if current!=before: raise Stop('Both sides changed '+p+'; manually reconcile on a reviewed collaboration branch. No version written.')
                 print('  EXPORT '+p); delta[p]=after; core[p]=after
-                if a.show_diff: print(''.join(difflib.unified_diff(before.decode().splitlines(True),after.decode().splitlines(True),fromfile='base/'+p,tofile='candidate/'+p)))
-            state[p]=sha(core[p])
+                if a.show_diff: print(''.join(difflib.unified_diff((before or b'').decode().splitlines(True),after.decode().splitlines(True),fromfile='base/'+p,tofile='candidate/'+p)))
+            if p in core: state[p]=sha(core[p])
         rec={'tag':tag,'source_commit':commit,'exported_core_sha256':sha(compact(state)),'changed_core_files':sorted(delta)}
         plans.append(rec); ledger['versions'].append(rec)
         payload.append((tag,delta,(json.dumps(ledger,ensure_ascii=False,indent=2)+'\n').encode()))

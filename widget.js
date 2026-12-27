@@ -1,3 +1,4 @@
+import {studyText} from './study.js'
 import {organizer} from './organize.js'
 import {directoryUI} from './directory.js'
 import {inkReader} from './ink.js'
@@ -727,8 +728,28 @@ async function openNote(note){
      row.append(el('h3',(i?'追问 '+i+' · ':'')+turn.question),answerView(data._meta?.formatted?.[i],turn.answer))
      thread.append(row)
    })
-   $('review').showModal();$('reviewBody').scrollTop=0
-   if(record.hit)thread.children[record.hit].scrollIntoView({block:'start'})
+   const s=record.study,view=$('studyView')
+   $('studyTabs').hidden=!s?.sources?.length||!kb.visible()
+   function switchTab(on){
+     view.hidden=!on;thread.hidden=on
+     $('originalTab').setAttribute('aria-pressed',!on);$('studyTab').setAttribute('aria-pressed',on)
+   }
+   switchTab(false);view.replaceChildren()
+   $('originalTab').onclick=()=>switchTab(false)
+   $('studyTab').onclick=()=>switchTab(true)
+   if(s?.sources?.length){
+     if(record.turns.at(-1).sequence>s.through)view.append(el('small','有新追问，笔记尚未更新'))
+     view.append(answerView(data._meta?.study,studyText(s)))
+     for(const seq of s.sources){
+       const i=record.turns.findIndex(t=>t.sequence===seq)
+       if(i>=0)view.append(button('第 '+(i+1)+' 轮 · 第 '+record.turns[i].source.page+' 页',()=>{switchTab(false);thread.children[i].scrollIntoView({block:'start'})}))
+     }
+   }
+   if(!$('review').open)$('review').showModal()
+   $('reviewBody').scrollTop=0
+   kb.links(record,note)
+   if(note.y)$('reviewBody').scrollTop=note.y
+   else if(record.hit)thread.children[record.hit].scrollIntoView({block:'start'})
  }catch{notice('未能读取这条收藏，请刷新后重试。')}
 }
 $('manage').onclick=()=>{$('editor').hidden=!$('editor').hidden;$('reviewBody').scrollTop=0}
