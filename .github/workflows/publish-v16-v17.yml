@@ -1,0 +1,43 @@
+name: Publish reviewed V16 and V17
+on:
+  push:
+    branches: ['ops/publish-v16-v17']
+    paths: ['.github/workflows/publish-v16-v17.yml']
+permissions:
+  contents: write
+concurrency:
+  group: publish-v16-v17-once
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Reproduce and publish both reviewed release packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = "Subsword/probability-chat-plugin"
+          test "$GITHUB_REF" = "refs/heads/ops/publish-v16-v17"
+          publish() {
+            local tag="$1" target="$2" expected="$3" major="$4" title="$5" latest="$6"
+            local folder="$RUNNER_TEMP/reviewed-$tag" asset="PDFReader-$tag-Sites.zip"
+            if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+              echo "Release already exists: $tag; refusing to modify it."
+              return 1
+            fi
+            mkdir "$folder"
+            gh api "repos/$GITHUB_REPOSITORY/tarball/$target" > "$folder.tar.gz"
+            tar -xzf "$folder.tar.gz" -C "$folder" --strip-components=1
+            cd "$folder"
+            python scripts/package-site.py
+            printf '%s  %s\n' "$expected" "outputs/$asset" | sha256sum -c -
+            cp "docs/release-notes-v$major.md" "$RUNNER_TEMP/$tag-notes.md"
+            printf '\n\nInstallation ZIP SHA-256: `%s`\n' "$expected" >> "$RUNNER_TEMP/$tag-notes.md"
+            gh release create "$tag" "outputs/$asset" --repo "$GITHUB_REPOSITORY" --target "$target" --title "$title" --notes-file "$RUNNER_TEMP/$tag-notes.md" "$latest"
+            gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json tagName,url,assets
+          }
+          publish "v16.0.0" "723cc44a20e3420d2903ce19f7f1a3e96a08f7d8" "c6ecafe80f6f89f2438d07f43e8f475103b229812fed106ea2300c52bec19b2a" "16" "V16 · 全局知识库与多级分类" "--latest=false"
+          publish "v17.0.1" "66fdb497eba4edd18e896778ea37ed76f0d2e7d2" "29e201ac2830684f6215bfbe281bfd6e753209f2908a52b34fa8f5f0fbd0b7a9" "17" "V17.0.1 · 对话分批整理与可撤销确认" "--latest"
