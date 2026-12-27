@@ -1,14 +1,15 @@
+import {directoryTools,directory} from './directory.mjs'
 import {inkTools,inkCall,notesResponse} from './ink-store.mjs'
 import {libraryTools,libraryCall,catalog,loadPage,original} from './library.mjs'
 import {knowledgeTools,knowledge} from './knowledge.mjs'
 const book=BOOK
 const pages=PAGE_TEXT
 const html=WIDGET_HTML
-const uri='ui://widget/probability-reader-v15-5.html'
-const legacy=['ui://widget/probability-reader-v15-1.html','ui://widget/probability-reader-v15.html','ui://widget/probability-reader-v14.html','ui://widget/probability-reader-v13.html','ui://widget/probability-reader-v12.html','ui://widget/probability-reader-v11.html','ui://widget/probability-reader-v10.html','ui://widget/probability-reader-v1.html','ui://widget/probability-reader-v2.html','ui://widget/probability-reader-v3.html','ui://widget/probability-reader-v5.html','ui://widget/probability-reader-v6.html','ui://widget/probability-reader-v8.html','ui://widget/probability-reader-v9.html']
+const uri='ui://widget/probability-reader-v16.html'
+const legacy=['ui://widget/probability-reader-v15-5.html','ui://widget/probability-reader-v15-1.html','ui://widget/probability-reader-v15.html','ui://widget/probability-reader-v14.html','ui://widget/probability-reader-v13.html','ui://widget/probability-reader-v12.html','ui://widget/probability-reader-v11.html','ui://widget/probability-reader-v10.html','ui://widget/probability-reader-v1.html','ui://widget/probability-reader-v2.html','ui://widget/probability-reader-v3.html','ui://widget/probability-reader-v5.html','ui://widget/probability-reader-v6.html','ui://widget/probability-reader-v8.html','ui://widget/probability-reader-v9.html']
 const resource={uri,name:'probability-reader',title:'PDF阅读器 · 我的书架',mimeType:'text/html;profile=mcp-app'}
 const caps={tools:{},resources:{}}
-const identity={name:'probability-reader',title:'PDF阅读器',version:'15.5.0'}
+const identity={name:'probability-reader',title:'PDF阅读器',version:'16.0.0'}
 const inputSchema={type:'object',properties:{book:{type:'string',description:'书目标识，请先用 list_documents 查询用户书架。'},page:{type:'integer',minimum:1,description:'指定页码。多本书时请同时指定书目标识。'}},additionalProperties:false}
 const annotations={readOnlyHint:true,destructiveHint:false,openWorldHint:false,idempotentHint:true}
 const display={ui:{resourceUri:uri},'openai/outputTemplate':uri,'openai/toolInvocation/invoking':'正在打开笔记','openai/toolInvocation/invoked':'PDF阅读器'}
@@ -24,6 +25,12 @@ async function call(params,env,url,owner){
  if(inkTools.some(t=>t.name===name))return inkCall(name,args,env,owner,url)
  if(libraryTools.some(t=>t.name===name))return libraryCall(name,args,env,owner,url)
  const shelf=await catalog(env,owner)
+ if(directoryTools.some(t=>t.name===name)){
+   try{
+     const data=await directory(name,args,env.DB,owner,shelf.items)
+     return {structuredContent:data,content:[{type:'text',text:'知识目录'}]}
+   }catch(e){return fail(e.message)}
+ }
  if(knowledgeTools.some(t=>t.name===name)){
    if(name==='list_documents'&&owner&&!Object.keys(args).length){
      const documents=shelf.items.map(({toc,parts,...b})=>b)
@@ -96,7 +103,7 @@ export default {async fetch(req,env){
  case 'initialize':return out({protocolVersion:['2024-11-05','2025-03-26','2025-06-18','2025-11-25','2026-07-28'].includes(params.protocolVersion)?params.protocolVersion:'2025-11-25',capabilities:caps,serverInfo:identity})
  case 'notifications/initialized':case 'notifications/cancelled':return new Response(null,{status:202})
  case 'ping':return out({})
- case 'tools/list':return cached({tools:[...tools,...knowledgeTools,...libraryTools,...inkTools]})
+ case 'tools/list':return cached({tools:[...tools,...knowledgeTools,...libraryTools,...inkTools,...directoryTools]})
  case 'tools/call':return out(await call(params,env,url,req.headers.get('oai-authenticated-user-id')))
  case 'resources/list':return cached({resources:[resource]})
  case 'resources/templates/list':return cached({resourceTemplates:[]})

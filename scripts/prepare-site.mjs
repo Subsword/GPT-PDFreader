@@ -16,6 +16,7 @@ function include(source,target=source){
  files.set(target,s)
 }
 for(const name of ['INSTALL.md','worker.mjs','knowledge.mjs','format.mjs','source.js','library.mjs',
+ 'bootstrap.js','directory.js','directory.mjs','directory.css','directory.html',
  'ink-geometry.js','ink-pdf.mjs','ink-store.mjs','ink-sync.js','ink.css','ink.html','ink.js',
  'pdf-import.js','bridge.js','widget.js','widget.html','widget.css','scripts/reader-icons.mjs','tests/database.mjs','db/schema.ts'])include(name)
 for(const name of ['build.mjs','package.json','package-lock.json','configure.mjs','hosting.template.json','check.mjs'])include('deploy/'+name,name)

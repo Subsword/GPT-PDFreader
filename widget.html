@@ -5,7 +5,7 @@
 <section id="shelf" aria-label="书架">
   <div id="shelfBar">
     <button id="rootShelf"><i data-icon="book"></i>我的书架</button>
-    <span id="crumb"></span>
+    <button id="openGlobal">全局知识库</button><span id="crumb"></span>
     <button id="shelfTrash">回收站</button><button id="reloadShelf">刷新</button><button id="wideShelf" hidden>展开</button>
   </div>
   <div id="shelfScroll"><div id="shelfInner">
@@ -57,8 +57,8 @@
   <section id="scroll" aria-label="PDF 阅读区"><div id="paper"><div id="anchor" hidden></div><div id="content">正在打开笔记…</div><canvas id="ink" hidden aria-label="手写笔迹"></canvas><div id="crop" hidden><div id="rect" hidden></div></div></div></section>
   <aside aria-label="知识库">
     <div class="eyebrow"><h1>知识库</h1><button id="refresh">刷新</button><button id="fold" aria-label="收起知识库" data-icon="x"></button></div>
-    <input type="search" id="search" placeholder="搜索标题、问题、标签" aria-label="搜索收藏" maxlength="80">
-    <nav id="scope"><button id="pageOnly">本页</button><button id="bookOnly" aria-pressed="true">本书</button><button id="trash">回收站</button></nav>
+    <input type="search" id="search" placeholder="搜索问题、回答、公式或分类" aria-label="搜索收藏" maxlength="80">
+    <nav id="scope"><button id="pageOnly">本页</button><button id="bookOnly" aria-pressed="true">本书</button><button id="subjectOnly">本学科</button><button id="allBooks">全部</button><button id="trash">回收站</button></nav>
     <div id="library">
       <section id="temporary"><h2>最近提问 <small>仅本次 · 最多 5 条</small></h2>
       <div id="recent"></div><small id="tip">点「存为知识点」会向当前对话发送收藏请求。</small></section>
@@ -67,14 +67,14 @@
     </div>
   </aside>
 </main>
-<button id="returnMark" hidden>返回阅读位置</button>
+<button id="returnMark" hidden>返回刚才位置</button>
 <dialog id="review" aria-labelledby="heading">
   <div class="eyebrow"><h1 id="heading"></h1><button id="manage">管理</button><button id="dismiss" data-icon="x" aria-label="关闭回顾"></button></div>
   <div id="reviewBody">
     <small id="meta"></small>
     <form id="editor" hidden>
       <label>标题<input id="titleInput" maxlength="100" required></label>
-      <label>分类<input id="topicInput" maxlength="48" required></label>
+      <button type="button" id="assign">分类</button>
       <label>标签<input id="tagsInput" placeholder="用逗号分隔，最多 8 个"></label>
       <footer><button type="button" id="remove">移入回收站</button><button type="button" id="star"></button><button class="primary">保存修改</button></footer>
     </form>
@@ -84,7 +84,7 @@
     </form>
   </div>
   <div id="reviewStatus" role="status"></div>
-  <footer><button id="locate">定位原文</button><button id="continue" class="primary">继续追问</button><button id="back">返回阅读位置</button></footer>
+  <footer><button id="locate">查看原文</button><button id="continue" class="primary">继续追问</button><button id="back">返回刚才位置</button></footer>
 </dialog>
     <section id="ask" hidden aria-label="圈选问题">
       <div id="clip" hidden><button id="inspect"><img id="thumb" alt="查看选区"><span id="clipname"></span></button><button data-icon="x" id="clear" aria-label="取消提问"></button></div>
@@ -96,4 +96,4 @@
 <dialog id="preview"><div class="eyebrow"><b>提问预览</b><button data-icon="x" id="close" aria-label="关闭预览"></button></div>
 <img id="detail" alt="圈选内容" hidden><div id="prompt"></div><p id="notice">未连接 ChatGPT，仅预览问题。</p>
 <div id="actions"><button id="edit">继续编辑</button><button id="copy">复制问题文字</button></div></dialog>
-<!-- INK --><script>/* JS */</script></body></html>
+<!-- DIRECTORY --><!-- INK --><script>/* JS */</script></body></html>

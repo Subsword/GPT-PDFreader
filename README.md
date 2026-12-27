@@ -1,52 +1,40 @@
-# ChatGPT PDF阅读器（ChatGPT PDF Reader） · V15.5
+# ChatGPT PDF阅读器（ChatGPT PDF Reader） · V16
 
-在 ChatGPT 对话里读 PDF：圈选公式或段落向 GPT 提问，决定要不要收藏；也可以直接在原页上手写，得到一份**不覆盖原件**的笔记 PDF。
+在 ChatGPT 里读 PDF、圈选提问，把值得复习的解释保存到知识库。V16 把散落在不同书里的收藏放进一个可搜索的目录，并保留回到原文的路。
 
-[本版 Release](https://github.com/Subsword/probability-chat-plugin/releases/tag/v15.5.0) · [安装说明](INSTALL.md) · [V15.5 协作与验收报告](docs/release-v15.5.md) · [逐版变更](CHANGELOG.md)
+[下载 V16](https://github.com/Subsword/probability-chat-plugin/releases/tag/v16.0.0) · [安装说明](INSTALL.md) · [本版协作与验收报告](docs/release-v16.md) · [历史版本](CHANGELOG.md)
 
-## 怎样开始用
+## V16：收藏多了，怎么找到当时那一页？
 
-- **已装原私人插件**：在 ChatGPT **新对话**里选择 `@PDF阅读器`，发送「打开书架」。已有书架不用重建。旧对话里已经显示的卡片不一定会变成新版。
-- **在自己的账号安装**：从本版 Release 获取空书架安装包，或从本标签执行 `node scripts/prepare-site.mjs ../pdf-reader-starter` 导出干净源码，再按 [INSTALL.md](INSTALL.md) 用自己的 Sites、D1 和 R2 安装。新实例**不含**原作者的书、收藏或笔迹。
-- **参与开发**：使用本页下方的合成样本开发流程。运行本地预览、合并代码或创建 GitHub Release 都**不会**修改已上线的私人插件。
+1. 在书架点「全局知识库」，可按分类浏览，或输入当时的问题、答案中的词、标签或公式原文。搜索针对**已收藏的问答**，不是 PDF 全文搜索，也不是语义搜索。
+2. 点结果先看已存答案，再点「查看原文」。命中的是追问，就定位到那一轮对应的页面和选区；换书也可以。点「返回刚才位置」恢复原书的页码、缩放与滚动位置。原书在回收站或版次不符时会提示，不会跳到另一份相似 PDF。
+3. 在目录中创建、重命名、移动或锁定分类；在收藏的「管理 → 分类」分配一个主分类与关联分类。同一条收藏可从多个分类找到，不复制问答，也不移动 PDF。阅读时能将范围收窄到本页、本书或本学科。
 
-## V15.5：从书写到打开笔记
+### 开始使用
 
-1. 打开某本 PDF，点右下角可拖动吸边的笔尖，选择圆珠笔、钢笔、铅笔或荧光笔；再次点当前画笔可调粗细与颜色。各笔偏好保留在当前设备。
-2. 在页上书写。书写模式会暂时锁定滚动、翻页和圈选，避免一落笔就移走页面。用橡皮整笔擦除，或用套索移动、删除选中笔迹；撤销与重做针对本次打开的当前页。
-3. 点「完成」或收起工具。笔迹有改动时，保存可编辑的数据，并从原件生成独立 PDF；在「••• → 打开笔记 PDF」查看副本。出现失败或版本冲突提示时保留草稿，按提示重试或合并，不要把提示消失当作已保存。
-4. 继续用原来的书架、缩放、翻页、圈选提问与知识库。知识点的收藏仍需明确操作；手写笔迹的保存不会把问答自动收藏。
+- **已安装**：在 ChatGPT 新对话中选 `@PDF阅读器`，发送「打开书架」。继续用原书架，不用重新导入。旧卡片可能仍显示旧界面。
+- **首次安装**：下载本版 Release 中的 `PDFReader-v16.0.0-Sites.zip`，按 [INSTALL.md](INSTALL.md) 安装到**自己的私人 Sites 实例**。新书架没有预置资料；使用需要相应的 Sites/MCP 权限。
+- **阅读与记录**：打开自己的 PDF；圈选后向 GPT 提问，需要留存时再明确收藏。右下角笔尖可直接手写，保存后从「••• → 打开笔记 PDF」查看单独副本，不覆盖原件。
 
-本版修正宿主连接尚未就绪就请求页图、以及启动时过早显示兜底书架的问题，保留原阅读工具、旧卡片资源入口与缓存协议。**这不是“三端打不开”的统一根因结论**：已有电脑 Chrome 与荣耀平板的真机记录；手机、物理笔压感和跨设备笔迹同步仍未实测。
+## 开发和验收
 
-## 给协作者：不用私人教材也能开工
-
-从本版本创建自己的工作分支；使用 Node.js 24、npm、Python 3.9+ 和 Chrome/Chromium。下列操作只在本地进行：
+需有本私人仓库的访问权限。使用 Node.js 24 与 npm；做 PDF 逐页比对另需 Python 和 requirements.txt，浏览器回归需 Chrome/Chromium。从对应标签开工作分支：
 
 ```bash
-git clone --branch v15.5.0 https://github.com/Subsword/probability-chat-plugin.git
+git clone --branch v16.0.0 https://github.com/Subsword/probability-chat-plugin.git
 cd probability-chat-plugin
 git switch -c feature/my-change
 npm ci
-npm test               # 构建合成书目，检查 Worker/MCP 与知识库
-npm run dev            # 按终端显示的本机地址进入模拟阅读器
+npm test
+npm run dev
 ```
 
-笔迹与 PDF 导出回归（建议在 Python 虚拟环境里安装渲染依赖；运行前先完成上面的 `npm test`）：
+`npm test` 使用合成资料；`npm run dev` 打开本地模拟宿主，不调用真实 ChatGPT。领域测试与未测项见协作报告。需要生成空实例包时，从干净检出执行 `python scripts/package-site.py`，在 `outputs/` 取 ZIP。**GitHub Release 不是 Sites 部署**，不会升级任何已经安装的插件。
 
-```bash
-python -m pip install -r requirements.txt
-npm run test:ink       # 独立笔迹存储、草稿/冲突、回读并比较 PDF 页图
-```
-
-常用检查：`npm run test:browser`（本地浏览器写一笔、保存并打开笔记副本）、`npm run test:reader`（阅读器）、`npm run test:shelf`（书架/导入）、`npm run test:controls`（手势/导航）、`npm run test:sync`（脱敏版本同步）。本版笔迹与导出检查的命令、结果和未测项见[协作报告](docs/release-v15.5.md)。
-
-| 从哪里改 | 负责什么 |
+| 要改哪里 | 先看哪些文件 |
 | --- | --- |
-| `widget.*`、`bridge.js` | 启动、翻页与缩放、圈选、宿主通信 |
-| `ink.js`、`ink.html`、`ink.css`、`ink-geometry.js` | 悬浮工具栏、书写/擦除/套索、坐标与笔宽 |
-| `ink-sync.js`、`ink-store.mjs`、`ink-pdf.mjs` | 草稿与冲突、服务端隔离、生成笔记 PDF |
-| `worker.mjs`、`knowledge.mjs`、`library.mjs`、`pdf-import.js` | MCP 与资源、知识库、书架及导入 |
-| `demo/`、`tests/`、`deploy/` | 合成宿主、隔离回归、空书架安装包 |
+| 目录、查找与回到原文 | `directory.{js,html,css,mjs}`、`knowledge.mjs`、`widget.js` |
+| 原页手写与 PDF 副本 | `ink.js`、`ink-sync.js`、`ink-store.mjs`、`ink-pdf.mjs` |
+| 宿主、存储及数据迁移 | `bridge.js`、`worker.mjs`、`db/schema.ts`、`drizzle/` |
 
-模拟宿主不调用真实 GPT，不能据此宣称原生浮窗、物理手写笔、账号云端持久化或跨设备同步通过。新任务先看 [AGENTS.md](AGENTS.md)；详细的快照筛选规则见[安全同步说明](docs/local-github-sync.md)。不要复制原仓库历史、私人 PDF/页图、聊天、笔迹、数据库、凭据、站点身份、截图、构建目录。仓库使用合成数据；生产发布使用单独授权的原私人站点流程。回退代码不等于回滚或清空用户数据。
+协作从 [AGENTS.md](AGENTS.md) 和 [安全同步说明](docs/local-github-sync.md) 开始。仓库和安装包不含生产教材、页图、收藏、笔迹、聊天、凭据或站点绑定；测试只用合成样本。
