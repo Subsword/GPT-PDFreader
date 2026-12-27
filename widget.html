@@ -61,7 +61,7 @@
     <nav id="scope"><button id="pageOnly">本页</button><button id="bookOnly" aria-pressed="true">本书</button><button id="subjectOnly">本学科</button><button id="allBooks">全部</button><button id="trash">回收站</button></nav>
     <div id="library">
       <section id="temporary"><h2>最近提问 <small>仅本次 · 最多 5 条</small></h2>
-      <div id="recent"></div><small id="tip">点「存为知识点」会向当前对话发送收藏请求。</small></section>
+      <div id="recent"></div><small id="tip">收藏会向当前对话发送请求，结果在这里更新。</small></section>
       <h2 id="sectionTitle">已保存</h2>
       <div id="feedback" role="status"></div><div id="notes"></div><button id="moreItems" hidden>加载更多</button>
     </div>
@@ -69,7 +69,7 @@
 </main>
 <button id="returnMark" hidden>返回刚才位置</button>
 <dialog id="review" aria-labelledby="heading">
-  <div class="eyebrow"><h1 id="heading"></h1><button id="manage">管理</button><button id="dismiss" data-icon="x" aria-label="关闭回顾"></button></div>
+  <div class="eyebrow"><button id="relatedBack" hidden>上一级</button><h1 id="heading"></h1><button id="manage">管理</button><button id="dismiss" data-icon="x" aria-label="关闭回顾"></button></div>
   <div id="reviewBody">
     <small id="meta"></small>
     <form id="editor" hidden>
@@ -78,8 +78,8 @@
       <label>标签<input id="tagsInput" placeholder="用逗号分隔，最多 8 个"></label>
       <footer><button type="button" id="remove">移入回收站</button><button type="button" id="star"></button><button class="primary">保存修改</button></footer>
     </form>
-    <div id="thread"></div>
-    <form id="follow" hidden><textarea rows="2" id="followText" aria-label="追问" maxlength="1400" placeholder="只提问，不自动追加" required></textarea>
+    <div id="studyTabs" hidden><button id="originalTab">原始问答</button><button id="studyTab">整理笔记</button></div><div id="studyView" hidden></div><div id="thread"></div>
+    <details id="related" hidden></details><form id="follow" hidden><textarea rows="2" id="followText" aria-label="追问" maxlength="1400" placeholder="只提问，不自动追加" required></textarea>
       <footer><small>向当前对话发送问题和知识点编号</small><button class="primary">发送追问</button></footer>
     </form>
   </div>
@@ -88,7 +88,7 @@
 </dialog>
     <section id="ask" hidden aria-label="圈选问题">
       <div id="clip" hidden><button id="inspect"><img id="thumb" alt="查看选区"><span id="clipname"></span></button><button data-icon="x" id="clear" aria-label="取消提问"></button></div>
-      <form><textarea id="q" rows="2" maxlength="1400" aria-label="问题" placeholder="这一步是怎么推出来的？"></textarea>
+      <form><textarea id="q" rows="2" enterkeyhint="send" aria-keyshortcuts="Enter Control+Enter" title="Enter 或 Ctrl+Enter 发送，Shift+Enter 换行" maxlength="1400" aria-label="问题" placeholder="这一步是怎么推出来的？"></textarea>
         <footer><small id="mode">网页预览 · 不发送</small><button id="send" type="submit"><span>预览提问</span><i data-icon="plane"></i></button></footer>
       </form><div role="status" id="status"></div>
     </section>

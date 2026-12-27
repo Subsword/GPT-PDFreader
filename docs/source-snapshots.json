@@ -67,6 +67,167 @@
         "worker.mjs"
       ],
       "method": "reviewed portable adaptation from release/v15.1; new ink components and portable build/test changes also reviewed"
+    },
+    {
+      "tag": "v16.0.0",
+      "source_commit": "6b0b7f15867cb341f8aa0a833cef77c848318947",
+      "method": "Reviewed portable source adaptation; source history and private build products excluded.",
+      "changed_reviewed_source_paths": [
+        "bridge.js",
+        "db/schema.ts",
+        "directory.css",
+        "directory.html",
+        "directory.js",
+        "directory.mjs",
+        "drizzle/meta/_journal.json",
+        "knowledge.mjs",
+        "verify.mjs",
+        "widget.html",
+        "widget.js",
+        "worker.mjs"
+      ]
+    },
+    {
+      "tag": "v17.0.0",
+      "source_commit": "85c7fdb04fbadef7f5ff6ccb7d018ae9f416345f",
+      "method": "Reviewed portable source adaptation; source history and private build products excluded.",
+      "changed_reviewed_source_paths": [
+        "bridge.js",
+        "db/schema.ts",
+        "directory.css",
+        "directory.html",
+        "drizzle/meta/_journal.json",
+        "organize.html",
+        "organize.js",
+        "organize.mjs",
+        "verify.mjs",
+        "widget.html",
+        "widget.js",
+        "worker.mjs"
+      ]
+    },
+    {
+      "tag": "v17.0.1",
+      "source_commit": "1a99bb7699a98a958ebee35a84ca431972cf7eee",
+      "method": "Reviewed portable source adaptation; source history and private build products excluded.",
+      "changed_reviewed_source_paths": [
+        "bridge.js",
+        "organize.js",
+        "organize.mjs",
+        "verify.mjs",
+        "worker.mjs"
+      ]
+    },
+    {
+      "tag": "v19.2.0",
+      "source_commit": "d1bc38d20922f2221cf1dc43f021435743309ca8",
+      "method": "Reviewed portable source adaptation; source history and private build products excluded.",
+      "changed_reviewed_source_paths": [
+        "batch.js",
+        "bridge.js",
+        "bulk.mjs",
+        "db/schema.ts",
+        "directory.css",
+        "directory.html",
+        "directory.js",
+        "directory.mjs",
+        "drizzle/0005_preferences.sql",
+        "drizzle/0006_study.sql",
+        "drizzle/0007_edit_receipts.sql",
+        "drizzle/meta/0005_snapshot.json",
+        "drizzle/meta/0006_snapshot.json",
+        "drizzle/meta/0007_snapshot.json",
+        "drizzle/meta/_journal.json",
+        "knowledge.mjs",
+        "lookup.js",
+        "organize.html",
+        "organize.js",
+        "organize.mjs",
+        "rules.js",
+        "study.js",
+        "tests/database.mjs",
+        "tests/knowledge19.mjs",
+        "tests/upgrade19.mjs",
+        "verify.mjs",
+        "widget.html",
+        "widget.js",
+        "worker.mjs"
+      ]
+    },
+    {
+      "tag": "v19.2.1",
+      "source_commit": "e8eeb2629d132b347483fce3170aafe59868fa7b",
+      "method": "Reviewed portable source adaptation; source history and private build products excluded.",
+      "changed_reviewed_source_paths": [
+        "batch.js",
+        "bridge.js",
+        "directory.html",
+        "lookup.js",
+        "organize.html",
+        "organize.js",
+        "tests/knowledge19.mjs",
+        "verify.mjs",
+        "worker.mjs"
+      ]
+    },
+    {
+      "tag": "v19.2.2",
+      "source_commit": "62b32a945bda1e411d5aa41e855c0c313c37e8f7",
+      "method": "Reviewed portable source adaptation; source history and private build products excluded.",
+      "changed_reviewed_source_paths": [
+        "bridge.js",
+        "directory.css",
+        "organize.js",
+        "organize.mjs",
+        "tests/knowledge19.mjs",
+        "verify.mjs",
+        "widget.js",
+        "worker.mjs"
+      ]
+    },
+    {
+      "tag": "v19.6.0",
+      "source_commit": "5e35194c84b45f6761b83ca668a2ee911714abb6",
+      "method": "Reviewed portable source adaptation; source history and private build products excluded.",
+      "changed_reviewed_source_paths": [
+        "batch.js",
+        "bridge.js",
+        "directory.css",
+        "directory.js",
+        "directory.mjs",
+        "format.mjs",
+        "knowledge.mjs",
+        "lookup.js",
+        "organize.html",
+        "organize.js",
+        "organize.mjs",
+        "study.js",
+        "widget.html",
+        "widget.js",
+        "worker.mjs"
+      ]
+    },
+    {
+      "tag": "v2.0.0",
+      "source_commit": "9f354eca2d91b10c0815649762f059b35ab99276",
+      "method": "Reviewed portable source adaptation; source history and private build products excluded.",
+      "changed_reviewed_source_paths": [
+        "bridge.js",
+        "directory.css",
+        "directory.js",
+        "directory.mjs",
+        "organize.html",
+        "organize.js",
+        "organize.mjs",
+        "widget.css",
+        "widget.html",
+        "widget.js",
+        "worker.mjs"
+      ],
+      "source_revision": "19.6.1 R3",
+      "protocol_version": "19.6.1+rev3",
+      "public_version": "2.0.0",
+      "previous_product_line": "1.0.0"
     }
   ]
 }
