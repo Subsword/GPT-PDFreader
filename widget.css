@@ -104,6 +104,10 @@ aside button,#review button{min-height:34px;color:var(--blue);padding:0 7px;font
 #returnMark{position:fixed;z-index:2;left:12px;bottom:var(--bottom);background:#183967;color:white}
 #ask{position:fixed;z-index:4;background:white;width:min(370px,calc(100vw - 16px));border-radius:16px;box-shadow:0 8px 40px #15295035;border:1px solid var(--line);padding:12px;overflow:auto}
 #ask:focus-within{border-color:#b1c5ff}
+#ask,#ask form,#ask #q{color-scheme:light;color-scheme:only light;background-color:#fff;color:#162944}
+#ask #q{caret-color:var(--blue);-webkit-text-fill-color:currentColor}
+#ask #q::placeholder{color:#65768d;-webkit-text-fill-color:currentColor;opacity:1}
+#ask #q::selection{background:#cfe0ff;color:#142745}
 #review[open]{display:flex;flex-direction:column;gap:8px;padding:16px;width:min(590px,95vw);max-height:calc(100dvh - var(--bottom) - 70px);margin:60px auto auto}
 #reviewBody{flex:auto;padding-right:4px}
 #review footer{gap:4px;flex-wrap:wrap}

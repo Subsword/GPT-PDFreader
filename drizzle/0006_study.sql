@@ -1,0 +1,1 @@
+ALTER TABLE `notes` ADD `study` text DEFAULT '{}' NOT NULL;

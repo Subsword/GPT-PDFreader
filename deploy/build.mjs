@@ -15,15 +15,21 @@ const count=Math.ceil(payload.length/110000)
 const parts=String(count)
 const hash=createHash('sha256').update(payload).digest('hex')
 const styles=await build({entryPoints:['widget.css','ink.css','directory.css'],outdir:'dist',minify:true,write:false,charset:'utf8'})
-const packedCSS=deflateRawSync(styles.outputFiles.map(f=>f.text).join(''),{level:9}).toString('base64')
+const css=styles.outputFiles.map(f=>f.text).join('')
+const markup=read('widget.html').replace('<!-- ORGANIZE -->',()=>read('organize.html')).replace('<!-- DIRECTORY -->',()=>read('directory.html')).replace('<!-- INK -->',()=>read('ink.html'))
+const start=markup.indexOf('<dialog'),end=markup.indexOf('<script>/* JS */')
+if(start<0||end<=start)throw Error('Missing UI shell')
+const ids=[...markup.matchAll(/\sid="([^"]+)"/g)].map(m=>m[1])
+if(new Set(ids).size!==ids.length)throw Error('Duplicate UI control id')
+
 const ui=await build({entryPoints:['widget.js'],bundle:true,write:false,platform:'browser',format:'iife',
  target:['chrome90','safari15'],minify:true,charset:'utf8',
  plugins:[{name:'portable-icons',setup(b){
   b.onResolve({filter:/^\.\.\/probability-notes\/dist\/client\/art\.js$/},()=>({path:resolve('scripts/reader-icons.mjs')}))
  }}],
- define:{PACKED_CSS:JSON.stringify(packedCSS),BOOK:'null',BOOKS:'[]',SITE:'""',FALLBACK:'""',COMPONENT_PARTS:parts,COMPONENT_HASH:JSON.stringify(hash)}})
+ define:{PANEL_HTML:JSON.stringify(markup.slice(start,end)),PANEL_CSS:JSON.stringify(css),BOOK:'null',BOOKS:'[]',SITE:'""',FALLBACK:'""',COMPONENT_PARTS:parts,COMPONENT_HASH:JSON.stringify(hash)}})
 const bootstrap=await build({entryPoints:['bootstrap.js'],define:{READER:JSON.stringify(deflateRawSync(ui.outputFiles[0].contents,{level:9}).toString('base64'))},bundle:true,minify:true,write:false,platform:'browser',target:['chrome90','safari15']})
-const html=read('widget.html').replace('<!-- ORGANIZE -->',()=>read('organize.html')).replace('<!-- DIRECTORY -->',()=>read('directory.html')).replace('<!-- INK -->',()=>read('ink.html'))
+const html=markup.slice(0,start)+markup.slice(end)
  .replace('/* JS */',()=>bootstrap.outputFiles[0].text.replace(/<\/script/gi,'<\\/script'))
 if(Buffer.byteLength(html)>=90000)throw Error('Widget exceeds size budget')
 const worker=await build({entryPoints:['worker.mjs'],bundle:true,write:false,platform:'neutral',format:'esm',

@@ -1,16 +1,25 @@
 <section id="globalKB" hidden>
- <div class="kbNav"><button id="kbHome">我的书架</button><b>全局知识库</b><button id="kbRefresh">刷新</button><button id="kbTrash">回收站</button><button class="accent" id="organize">智能整理</button></div>
+ <div class="kbNav"><button id="kbHome">我的书架</button><b>全局知识库</b><button class="accent" id="organize">智能整理</button><details id="kbMenu"><summary aria-label="更多">⋯</summary><div class="menuItems"><button id="batch">批量管理</button><button id="reorder">目录排序</button><button id="undoBatch" hidden>撤销批量修改</button><button id="kbRefresh">刷新</button><button id="kbTrash">回收站</button></div></details></div>
  <div class="kbGrid">
  <section id="kbFolders"><div class="kbNav"><b>分类目录</b><button id="addDir">＋ 新建</button><button id="editDir">管理</button></div><div id="kbTree"></div></section>
- <section class="kbResults"><div class="kbNav"><button id="kbDrawer">目录</button><b id="kbTitle">全部收藏</b></div>
- <input type="search" id="kbSearch" placeholder="搜索问题、回答、公式、标题、标签或分类" maxlength="100">
- <small id="kbStatus" role="status"></small><div id="kbList"></div><button id="kbMore" hidden>加载更多</button></section>
+ <section class="kbResults"><div class="kbNav"><button id="kbDrawer">目录</button><b id="kbTitle">全部收藏</b><select id="kbSort" aria-label="排序"><option value="created">收藏时间</option><option value="updated">更新时间</option><option value="page">原文页码</option></select></div>
+ <div class="kbNav"><input type="search" id="kbSearch" placeholder="搜索问题、回答、公式、标题、标签或分类" maxlength="100"><button id="filter">筛选</button></div>
+ <div class="kbNav" id="filters" hidden><select id="subjectFilter" aria-label="学科"></select><select id="bookFilter" aria-label="PDF"></select><button id="resetFilters">重置</button></div>
+ <div id="selection" hidden class="kbNav"><b id="selectedCount"></b><button id="selectPage">选中已显示</button><button id="operate" class="accent">操作</button><button id="finish">退出</button></div>
+ <small id="kbStatus"  role="status"></small><div id="kbList"></div><button id="kbMore" hidden>加载更多</button></section>
  </div>
 </section>
+<dialog class="kbForm" id="batchBox">
+ <h1 id="batchTitle"></h1>
+ <section id="batchOptions">
+ <select id="operation" aria-label="批量操作"><option value="export">导出 Markdown</option><option value="move">移动主分类</option><option value="add">添加标签</option><option value="remove">移除标签</option><option value="pin">置顶</option><option value="unpin">取消置顶</option><option value="trash">移入回收站</option></select>
+ <select id="batchFolder" aria-label="移动到"></select><input id="batchTag" maxlength="32" placeholder="标签">
+ <label id="includeStudy"><input id="withStudy" type="checkbox">附带整理笔记</label>
+ </section><p id="batchInfo"></p><div id="batchOutput"></div><footer><button id="cancelBatch">关闭</button><button class="accent" id="confirmBatch"></button></footer></dialog>
 <dialog class="kbForm" id="dirDialog"><form id="dirForm"><h1 id="dirHeading"></h1>
 <label>分类名称<input id="dirName" required maxlength="48"></label><label>上级目录<select id="dirParent"></select></label>
 <label><input type="checkbox" id="dirLock">锁定此分类及下级</label><p id="dirError"></p>
 <footer><button type="button" id="dirCancel">取消</button><button class="accent">保存</button></footer></form></dialog>
 <dialog class="kbForm" id="assignDialog"><form id="assignForm"><h1>设置收藏分类</h1>
-<label>主分类<select id="dirMain" required></select></label><b>关联分类</b><div id="dirOther"></div><p id="assignError"></p>
+<label>主分类<select id="dirMain" required></select></label><label>分类纠正<select id="correction"><option value="one">仅修改这一条</option><option value="prefer">今后同学科、同主题优先这样分类</option><option value="lock">锁定此分类及下级</option></select></label><b>关联分类</b><div id="dirOther"></div><p id="assignError"></p>
 <footer><button type="button" id="assignCancel">取消</button><button class="accent">保存</button></footer></form></dialog>

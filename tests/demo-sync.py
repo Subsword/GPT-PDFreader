@@ -32,7 +32,7 @@ def main():
         root=Path(temp); s=root/'private'; d=root/'collaboration'
         init(s); write(s,'dist/private.pdf',MARK); base=add(s,'private initial')
         init(d); write(d,'demo/host.js',b'// independent fixture\n'); dest0=add(d,'sanitized')
-        write(s,'widget.js',b'// reviewed first change\n'); write(s,'dist/private.pdf',MARK+b' version1'); c1=add(s,'v1')
+        write(s,'bulk.mjs',b'export const sample=1;\n'); write(s,'widget.js',b'// reviewed first change\n'); write(s,'dist/private.pdf',MARK+b' version1'); c1=add(s,'v1')
         write(s,'bridge.js',b'// reviewed second change\n'); write(s,'.openai/hosting.json',MARK); c2=add(s,'v2')
         def invoke(*args,ok=True):
             return cmd([sys.executable,str(SCRIPT),'--source',str(s),'--dest',str(d),'--source-base',base,*args],d,ok)
@@ -47,7 +47,8 @@ def main():
         assert git(d,'tag','--list').splitlines()==['v1.0.1','v1.0.2']
         assert git(d,'show','v1.0.1:widget.js')=='// reviewed first change' and git(d,'show','v1.0.2:bridge.js')=='// reviewed second change'
         names=git(d,'ls-tree','--name-only','-r','v1.0.2').splitlines()
-        assert names==sorted([*CORE,'demo/host.js','docs/source-snapshots.json'])
+        assert names==sorted([*CORE,'bulk.mjs','demo/host.js','docs/source-snapshots.json'])
+        assert git(d,'show','v1.0.2:bulk.mjs')=='export const sample=1;'
         assert git(d,'show','v1.0.2:demo/host.js')=='// independent fixture'
         assert not git(d,'status','--porcelain') and git(d,'rev-parse','HEAD')==dest0
         assert git(s,'rev-parse','HEAD')==c2 and not git(s,'status','--porcelain') and not git(s,'tag','--list')

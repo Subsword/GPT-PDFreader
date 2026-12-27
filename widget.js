@@ -1,12 +1,13 @@
+import {studyText} from './study.js'
 import {organizer} from './organize.js'
 import {directoryUI} from './directory.js'
 import {inkReader} from './ink.js'
 import {locator} from './source.js'
 import {initialize,notify,request} from './bridge.js'
 import {icon} from '../probability-notes/dist/client/art.js'
-import {inflateSync} from 'fflate'
+document.body.insertAdjacentHTML('beforeend',PANEL_HTML)
 // Synchronous, inline CSS: no remote request, eval, or async host startup race.
-document.getElementById('readerStyle').textContent=new TextDecoder().decode(inflateSync(Uint8Array.from(atob(PACKED_CSS),c=>c.charCodeAt(0))))
+document.getElementById('readerStyle').textContent=PANEL_CSS
 const $=id=>document.getElementById(id),all=q=>document.querySelectorAll(q)
 for(const el of all('[data-icon]'))el.innerHTML=icon(el.dataset.icon)
 $('next').innerHTML=icon('next')
@@ -344,7 +345,7 @@ async function render(page,reopen=false){
  }
 }
 function setCrop(on){
- if(on&&clip){placeAsk();$('q').focus();return}
+ if(on&&clip){focusQuestion();return}
  if(on)$('anchor').hidden=true
  $('crop').hidden=!on;$('rect').hidden=true;$('hint').hidden=!on
  $('select').classList.toggle('active',on)
@@ -364,7 +365,12 @@ function linesOf(runs){
  return rows.map(r=>r.cells.sort((a,b)=>a.x-b.x).map(c=>c.line).join('')).join('\n')
 }
 const crop=$('crop'),pos=e=>{const r=crop.getBoundingClientRect();return [Math.min(r.width,Math.max(0,e.clientX-r.x)),Math.min(r.height,Math.max(0,e.clientY-r.y))]}
-crop.onpointerdown=e=>{if(e.button!==0||!e.isPrimary)return;crop.setPointerCapture(e.pointerId);origin=pos(e)}
+crop.onpointerdown=e=>{
+ if(e.button!==0||!e.isPrimary)return
+ // A touch-generated mouse down after the drag can blur the input again.
+ if(e.pointerType!=='mouse'&&e.cancelable)e.preventDefault()
+ crop.setPointerCapture(e.pointerId);origin=pos(e)
+}
 crop.onpointermove=e=>{
 if(!origin||!e.isPrimary)return
 let [a,b]=origin,[u,v]=pos(e)
@@ -372,7 +378,7 @@ box={x:Math.min(a,u),y:Math.min(b,v),w:Math.abs(a-u),h:Math.abs(b-v)}
 $('rect').hidden=false;$('rect').style.cssText=`left:${box.x}px;top:${box.y}px;width:${box.w}px;height:${box.h}px`
 }
 crop.onpointercancel=()=>setCrop(false)
-crop.onpointerup=async e=>{
+crop.onpointerup=e=>{
 if(!origin||!e.isPrimary)return
 crop.onpointermove(e);origin=null
 if(box.w<8||box.h<8){$('rect').hidden=true;return}
@@ -402,7 +408,20 @@ clip={book:doc.key,page:n,rect:{x:x/r.width,y:y/r.height,w:w/r.width,h:h/r.heigh
 $('thumb').src=clip.image;$('clipname').textContent='第 '+n+' 页 · 查看选区'
 $('clip').hidden=false;$('status').textContent=''
 $('q').placeholder='这一步是怎么推出来的？'
-setCrop(false);$('ask').hidden=false;placeAsk()
+setCrop(false);focusQuestion()
+}
+function focusQuestion(){
+ const selected=clip,field=$('q'),ask=$('ask')
+ if(!selected||busy)return
+ ask.hidden=false
+ placeAsk()
+ // Keep focus within the originating pointer gesture for touch keyboards.
+ field.focus({preventScroll:true})
+ requestAnimationFrame(()=>{
+   if(clip!==selected||ask.hidden||busy||document.querySelector('dialog[open]'))return
+   if(document.activeElement===document.body&&document.hasFocus())field.focus({preventScroll:true})
+   placeAsk()
+ })
 }
 function placeAsk(){
  if(!clip)return
@@ -440,6 +459,26 @@ function preview(){
 $('inspect').onclick=preview
 $('close').onclick=$('edit').onclick=()=>$('preview').close()
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText(compose(false));$('copy').textContent='已复制'}catch{$('notice').textContent='请选中文字后复制。'}}
+const askBox=$('q')
+let composing=false,keepBreak=false
+askBox.addEventListener('compositionstart',()=>{composing=true})
+askBox.addEventListener('compositionend',()=>{composing=false})
+askBox.addEventListener('blur',()=>{composing=keepBreak=false})
+function submitSelection(e){
+ if(e.defaultPrevented||!e.cancelable||keepBreak||e.isComposing||composing)return
+ e.preventDefault()
+ if(!busy&&!e.repeat&&clip&&!$('send').disabled)$('send').click()
+}
+askBox.addEventListener('keydown',e=>{
+ if(e.key!=='Enter')return
+ keepBreak=e.shiftKey||e.altKey||e.metaKey||composing||e.isComposing||e.keyCode===229
+ submitSelection(e)
+})
+askBox.addEventListener('keyup',()=>{keepBreak=false})
+// Some software keyboards only dispatch beforeinput.
+askBox.addEventListener('beforeinput',e=>{
+ if(['insertLineBreak','insertParagraph'].includes(e.inputType))submitSelection(e)
+})
 document.querySelector('#ask form').onsubmit=async e=>{
  e.preventDefault()
  if(!host)return preview()
@@ -485,6 +524,7 @@ function notice(text){
  noticeTimer=setTimeout(()=>$('pinNotice').hidden=true,3000)
 }
 async function tool(name,args={}){
+ if(navigator.onLine===false&&/knowledge|directory|organize|search_index|preference|batch/.test(name))throw Error('当前离线，请联网后再试。')
  if(!standalone&&!connected&&(!window.openai?.callTool||name.endsWith('_ink')))await linking
  let result
  if(standalone){
@@ -492,8 +532,27 @@ async function tool(name,args={}){
    result=(await res.json()).result
  }else if(connected)result=await request('tools/call',{name,arguments:args},name.endsWith('_ink')||name.includes('organize')?90000:name==='pdf_import'||name==='pdf_component'?40000:10000)
  else if(window.openai?.callTool)result=await window.openai.callTool(name,args)
+ if(['update_knowledge','delete_knowledge','restore_knowledge','apply_organize_job','undo_organize_job','edit_batch'].includes(name))forget()
  if(result?.isError||!result?.structuredContent)throw Error(result?.content?.[0]?.text||'知识库暂不可用，请稍后刷新。')
  return result
+}
+// ChatGPT owns the conversation sheet. Never re-send through a second
+// transport after a timeout. Only explicit questions use the regular bridge.
+function canStay(){return typeof window.openai?.sendFollowUpMessage==='function'}
+async function sendTask(prompt,explicit=false){
+ if(!canStay()){
+   if(explicit)return sendText(prompt)
+   throw Error('当前客户端不支持关闭自动滚动')
+ }
+ remember()
+ let timeout
+ try{
+   const result=await Promise.race([
+     window.openai.sendFollowUpMessage({prompt,scrollToBottom:false}),
+     new Promise((_,reject)=>{timeout=setTimeout(()=>reject(Error('发送未确认')),30000)})
+   ])
+   if(result?.isError)throw Error('未收到发送回执')
+ }finally{clearTimeout(timeout)}
 }
 async function sendText(text){
  if(!host)throw Error('请在 ChatGPT 对话中使用。')
@@ -518,7 +577,7 @@ function drawRecent(){
    img.src=r.image;img.alt='第 '+r.page+' 页选区'
    line.append(img,el('span',r.question))
    const ignore=button('忽略',()=>{recent=recent.filter(i=>i!==r);drawRecent()})
-   const save=button(r.note?'回顾':r.state==='尚未确认'?'查询并重试':'存为知识点',()=>r.note?openNote(r.note):saveRecent(r))
+   const save=button(r.note?'回顾':r.manual?'在对话中发送':r.state==='尚未确认'?'查询并重试':'存为知识点',()=>r.note?openNote(r.note):saveRecent(r))
    save.disabled=r.state==='等待保存'
    actions.append(el('small','P'+r.page+' · '+r.state),ignore,save)
    row.append(line,actions)
@@ -527,10 +586,12 @@ function drawRecent(){
  }
 }
 async function checkRecent(r){
+ const turn=r.check=(r.check||0)+1
  const {items}=(await tool('list_knowledge',{question_id:r.id})).structuredContent
  const note=items[0]
+ if(r.check!==turn&&!note)return !!r.note
  r.note=note
- if(note){r.state='已保存 · '+note.topic;r.reason=''}
+ if(note){r.state='已保存 · '+note.topic;r.reason='';r.manual=false}
  else if(r.state.startsWith('已保存'))r.state='未收藏'
  return !!note
 }
@@ -539,10 +600,18 @@ async function saveRecent(r){
  r.state='等待保存';r.reason='';drawRecent()
  try{
    if(!await checkRecent(r)&&recent.includes(r)){
-     await sendText((r.parent?'请将本条追问追加至知识点 '+r.parent+'，先查询当前版本。':'')+'请调用 save_knowledge 收藏第 '+r.page+' 页这条已有解答。提问标识 '+r.id+'\n原问题：'+r.question+'\n仅保存这一问及对应的已有回答，不包含其他追问。无法确定原答或还未答完时请先询问，不要重新生成。')
+     if(Date.now()-(r.lastPost||0)<60000){
+       r.state='尚未确认';r.reason='等待收藏回执，暂不重复发送。';drawRecent();return
+     }
+     if(!canStay()&&!r.manual){
+       r.manual=true;r.state='未发送';r.reason='当前端不支持关闭自动滚动，可手动发送。';drawRecent();return
+     }
+     const manual=r.manual;r.manual=false;r.lastPost=Date.now()
+     await sendTask((r.parent?'请将本条追问追加至知识点 '+r.parent+'，先查询当前版本。':'')+'请调用 save_knowledge 收藏第 '+r.page+' 页这条已有解答。提问标识 '+r.id+'\n原问题：'+r.question+'\n仅保存这一问及对应的已有回答，不包含其他追问。无法确定原答或还未答完时请先询问，不要重新生成。成功仅回复已收藏。',manual)
      for(const ms of [1800,3500,6500,11000,16000]){
        await new Promise(resolve=>setTimeout(resolve,ms))
-       if(!recent.includes(r)||r.note||document.hidden)break
+       if(!recent.includes(r)||r.note)break
+       if(document.hidden||navigator.onLine===false)continue
        if(await checkRecent(r))break
      }
    }
@@ -587,8 +656,8 @@ async function refresh(more=false,check=true){
    }
  }catch{
    if(v!==revision)return
-   if(!more)$('notes').replaceChildren()
-   $('feedback').textContent='知识库暂不可用，阅读和提问不受影响。请稍后刷新。'
+   if(!$('notes').childElementCount)$('moreItems').hidden=true
+   $('feedback').textContent=$('notes').childElementCount?'未同步，保留上次列表。':'知识库暂不可用，请稍后刷新。'
  }
 }
 async function restore(note){
@@ -604,13 +673,21 @@ $('refresh').onclick=()=>refresh()
 $('fold').onclick=()=>panel(false)
 $('moreItems').onclick=()=>refresh(true)
 $('search').oninput=()=>{clearTimeout(searchTimer);searchTimer=setTimeout(()=>refresh(),250)}
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){refresh();if(ready)prefetch(version)}})
+function reconnect(){
+ if(document.hidden||navigator.onLine===false)return
+ if(ready){refresh();prefetch(version)}
+ else if(document.body.classList.contains('onShelf')&&!kb.visible())syncShelf()
+ for(const r of recent.filter(r=>!r.note&&['等待保存','尚未确认'].includes(r.state)&&(!ready||r.book!==doc.key)))
+   checkRecent(r).then(drawRecent).catch(()=>{})
+}
+document.addEventListener('visibilitychange',reconnect)
+window.addEventListener('online',reconnect)
 
 
 let active,readSeq=0
 const matches=s=>s.book===doc.key&&s.edition===doc.edition&&s.fingerprint===doc.fingerprint&&valid(s.page)
 function rememberOrigin(){
- stack.push({...position(),global:kb.visible(),scope,query:$('search').value,side:!document.body.classList.contains('readonly'),scroll:$('library').scrollTop,globalY:document.querySelector('.kbResults').scrollTop})
+ stack.push({...position(),global:kb.visible(),previous:kb.visible()?new Map(positions):null,lastBook,category,scope,query:$('search').value,side:!document.body.classList.contains('readonly'),scroll:$('library').scrollTop,globalY:document.querySelector('.kbResults').scrollTop})
  if(stack.length>12)stack.shift()
  $('returnMark').hidden=false
 }
@@ -643,7 +720,10 @@ async function goBack(){
  const mark=stack.at(-1)
  if(!mark||busy||clip)return
  if(mark.global){
-   stack.pop();showShelf(category);$('globalKB').hidden=false
+   stack.pop();showShelf(mark.category)
+   positions.clear();lastBook=mark.lastBook
+   for(const [k,v] of mark.previous)positions.set(k,v)
+   drawShelf();$('returnMark').hidden=!stack.length;$('globalKB').hidden=false
    document.querySelector('.kbResults').scrollTop=mark.globalY
    return
  }
@@ -701,18 +781,48 @@ function showInfo(){
  $('star').textContent=r.pinned?'取消置顶':'置顶'
  $('editor').hidden=true
 }
+// Keep answers only for this iframe. Never cache an editor or a mutable record.
+const details=new Map(),reading=new Map()
+function forget(){details.clear();reading.clear()}
 async function openNote(note){
- const seq=++readSeq
+ const seq=++readSeq,id=note.id
+ const cached=details.get(id),quick=cached&&cached.structuredContent.version===note.version
+ if(quick)paint(cached,true)
  try{
-   const data=await tool('get_knowledge',{id:note.id,render:true})
+   if(!reading.has(id)){
+     const p=tool('get_knowledge',{id,render:true,...(quick?{known:note.version}:{})})
+     reading.set(id,p)
+     const done=()=>{if(reading.get(id)===p)reading.delete(id)}
+     p.then(done,done)
+   }
+   let data=await reading.get(id)
    if(seq!==readSeq)return
-   const record=data.structuredContent
+   if(data.structuredContent.same&&!quick)data=await tool('get_knowledge',{id,render:true})
+   if(seq!==readSeq)return
+   if(quick&&data.structuredContent.version===note.version){
+     if(active?.id===id&&active.version===note.version&&$('reviewStatus').textContent==='同步中…')$('reviewStatus').textContent=''
+     return
+   }
+   details.delete(id);details.set(id,data)
+   if(details.size>12)details.delete(details.keys().next().value)
+   if(quick&&(!$('editor').hidden||!$('follow').hidden||active?.busy||active?.version!==note.version||$('assignDialog').open)){
+     $('reviewStatus').textContent='其他设备已更新，请保留输入，重新打开后核对。';return
+   }
+   const source=data.structuredContent.turns[0].source
+   if(!sourceOK(source))await syncShelf()
+   if(seq===readSeq)paint(data,false)
+ }catch(e){
+   if(seq!==readSeq)return
+   if(/删除|未找到|身份验证/.test(e.message)){details.delete(id);$('review').close();kb.changed();notice(e.message)}
+   else if(quick)$('reviewStatus').textContent='未同步，当前显示缓存。修改前请重新打开核对。'
+   else notice('未能读取这条收藏，请刷新后重试。')
+ }
+ function paint(data,checking){
+   const record={...data.structuredContent}
    record.hit=Math.max(0,record.turns.findIndex(t=>t.sequence===note.sequence))
    const source=record.turns[record.hit].source
-   if(!sourceOK(source))await syncShelf()
-   if(seq!==readSeq)return
    active=record;showInfo()
-   $('reviewStatus').textContent=sourceOK(source)?'':note.unavailable||'原文版本已变或来源已移入回收站，保留原解答。'
+   $('reviewStatus').textContent=sourceOK(source)?checking?'同步中…':'':note.unavailable||'原文版本已变或来源已移入回收站，保留原解答。'
    $('back').disabled=!stack.length;$('locate').disabled=!sourceOK(source)
    $('follow').hidden=true;$('followText').value=''
    const thread=$('thread');thread.replaceChildren()
@@ -727,10 +837,39 @@ async function openNote(note){
      row.append(el('h3',(i?'追问 '+i+' · ':'')+turn.question),answerView(data._meta?.formatted?.[i],turn.answer))
      thread.append(row)
    })
-   $('review').showModal();$('reviewBody').scrollTop=0
-   if(record.hit)thread.children[record.hit].scrollIntoView({block:'start'})
- }catch{notice('未能读取这条收藏，请刷新后重试。')}
+   const s=record.study,view=$('studyView')
+   $('studyTabs').hidden=!s?.sources?.length||!kb.visible()
+   function switchTab(on,save=false){
+     if(save)try{localStorage.setItem('kb-study-tab',on?'study':'original')}catch{}
+
+     view.hidden=!on;thread.hidden=on
+     $('originalTab').setAttribute('aria-pressed',!on);$('studyTab').setAttribute('aria-pressed',on)
+   }
+   let prefer=false
+   try{prefer=localStorage.getItem('kb-study-tab')==='study'}catch{}
+   switchTab(!$('studyTabs').hidden&&(note.match?note.match==='整理笔记':prefer));view.replaceChildren()
+   $('originalTab').onclick=()=>switchTab(false,true)
+   $('studyTab').onclick=()=>switchTab(true,true)
+   if(s?.sources?.length){
+     if(record.turns.at(-1).sequence>s.through)view.append(el('small','有新追问，笔记尚未更新'))
+     if(!s.confusion){
+       const ask=record.turns.find(t=>s.sources.includes(t.sequence))?.question
+       if(ask)view.append(el('strong','当时的提问'),el('p',ask))
+     }
+     view.append(answerView(data._meta?.study,studyText(s)))
+     for(const seq of s.sources){
+       const i=record.turns.findIndex(t=>t.sequence===seq)
+       if(i>=0)view.append(button('第 '+(i+1)+' 轮 · 第 '+record.turns[i].source.page+' 页',()=>{switchTab(false);thread.children[i].scrollIntoView({block:'start'})}))
+     }
+   }
+   if(!$('review').open)$('review').showModal()
+   $('reviewBody').scrollTop=0
+   kb.links(record,note)
+   if(note.y)$('reviewBody').scrollTop=note.y
+   else if(record.hit&&!thread.hidden)thread.children[record.hit].scrollIntoView({block:'start'})
+ }
 }
+$('review').addEventListener('close',()=>{readSeq++})
 $('manage').onclick=()=>{$('editor').hidden=!$('editor').hidden;$('reviewBody').scrollTop=0}
 $('dismiss').onclick=()=>$('review').close()
 $('locate').onclick=()=>visit(active.turns[active.hit].source)
@@ -859,10 +998,12 @@ async function syncShelf(){
    drawShelf();return true
  }catch{if(seq===shelfVersion)$('shelfStatus').textContent=books.length?'暂时无法同步个人书架，可继续阅读内置笔记。':'书架未连接，请在 ChatGPT 中打开阅读器并刷新。'}
 }
+let lastBook
 function showShelf(subject=''){
  closeMenu()
  if(busy||clip){notice('请先发送或取消当前选区。');return}
  if(ready&&!document.body.classList.contains('onShelf')){
+   lastBook=doc.key
    const mark=position()
    positions.delete(doc.key);positions.set(doc.key,mark)
  }
@@ -1135,7 +1276,8 @@ try{ink=inkReader({tool,digest,canWrite(){
    else if((await request('ui/open-link',{url:href}))?.isError)throw Error()
  }catch{notice('请在私人站点打开笔记 PDF')}
 }})}catch{notice('手写工具暂不可用，可继续阅读')}
-const kb=directoryUI({$,button,el,tool,openNote,restore,notice})
-organizer({$,tool,button,el,kb,sendText})
+const kb=directoryUI({$,button,el,tool,openNote,restore,notice,answerView})
+// Keep the current thread and the underlying library or reader mounted.
+organizer({$,tool,button,el,kb,answerView,sendTask:prompt=>sendTask(prompt,true)})
 drawShelf()
 connect()
