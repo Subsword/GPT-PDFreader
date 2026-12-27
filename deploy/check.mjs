@@ -23,12 +23,12 @@ async function rpc(method,params={},user='unit'){
  return result
 }
 const call=(name,args={},user)=>rpc('tools/call',{name,arguments:args},user)
-assert.equal((await rpc('server/discover')).serverInfo.version,'15.5.0')
+assert.equal((await rpc('server/discover')).serverInfo.version,'17.0.1')
 const tools=(await rpc('tools/list')).tools
-assert.equal(tools.length,17)
-for(const [n,ro] of [['read_reader_ink',true],['save_reader_ink',false]])assert.equal(tools.find(t=>t.name===n)?.annotations.readOnlyHint,ro)
-assert.equal(tools[0]._meta.ui.resourceUri,'ui://widget/probability-reader-v15-5.html')
-for(const uri of [tools[0]._meta.ui.resourceUri,'ui://widget/probability-reader-v15-1.html','ui://widget/probability-reader-v15.html','ui://widget/probability-reader-v14.html']){
+assert.equal(tools.length,25)
+for(const [n,ro] of [['read_reader_ink',true],['save_reader_ink',false],['read_directory',true],['edit_directory',false],['create_organize_job',false],['get_organize_batch',true],['propose_organize_batch',false],['get_organize_status',true],['apply_organize_job',false],['undo_organize_job',false]])assert.equal(tools.find(t=>t.name===n)?.annotations.readOnlyHint,ro)
+assert.equal(tools[0]._meta.ui.resourceUri,'ui://widget/probability-reader-v17-1.html')
+for(const uri of [tools[0]._meta.ui.resourceUri,'ui://widget/probability-reader-v15-5.html','ui://widget/probability-reader-v16.html','ui://widget/probability-reader-v17.html','ui://widget/probability-reader-v15-1.html','ui://widget/probability-reader-v15.html','ui://widget/probability-reader-v14.html']){
  const r=await rpc('resources/read',{uri})
  assert.equal(r.cacheScope,'private')
  assert.equal(r.contents[0].text,load('index.html').toString())

@@ -1,0 +1,19 @@
+<dialog id="organizer" class="kbForm">
+ <div class="kbNav"><b>智能整理</b><button id="jobRefresh">刷新进度</button><button id="jobClose">关闭</button></div>
+ <div id="jobBody">
+ <div class="kbNav"><select id="jobPick" aria-label="查看整理任务"></select></div>
+ <section id="newJob">
+ <label>整理范围<select id="jobScope"><option value="new">新增和修改过的收藏</option><option value="all">全部收藏</option><option value="subject">按学科</option><option value="folder">按分类（含下级）</option></select></label>
+ <select id="jobTarget" aria-label="选择范围" hidden></select>
+ <div id="jobActions"></div>
+ <div id="jobEstimate"></div>
+ <small>开始时向当前对话发送一条请求，由 ChatGPT 分批分析已收藏的问答。锁定项和手动设置会保留。合并只调整所选收藏的分类，疑似重复项并列保留。</small>
+ </section>
+ <section id="oldJob" hidden>
+ <div id="jobSummary"></div>
+ <div id="jobDraft"></div>
+ <button id="jobMore" hidden>查看更多变更</button>
+ </section>
+ </div>
+ <p id="jobMessage" role="status"></p><footer id="jobButtons"></footer>
+</dialog>
