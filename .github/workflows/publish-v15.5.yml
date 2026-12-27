@@ -1,0 +1,59 @@
+name: Publish reviewed V15.5.0
+on:
+  push:
+    branches: ['ops/publish-v15.5.0']
+    paths: ['.github/workflows/publish-v15.5.yml']
+permissions:
+  contents: write
+concurrency:
+  group: publish-v15.5.0
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: v15.5.0
+      TARGET: f73fc78dcd65260a3b724168a07bbcdb80c4ed1a
+      EXPECTED_SHA256: c5ad8369b53e5681a51fe1f3c5ca8fc86e2424d1c8db9dc794a93a8898390c6e
+    steps:
+      - name: Reproduce audited empty Sites package
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = "Subsword/probability-chat-plugin"
+          test "$GITHUB_REF" = "refs/heads/ops/publish-v15.5.0"
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release exists; refusing to modify it."
+            exit 1
+          fi
+          mkdir "$RUNNER_TEMP/reviewed"
+          gh api "repos/$GITHUB_REPOSITORY/tarball/$TARGET" > "$RUNNER_TEMP/reviewed.tar.gz"
+          tar -xzf "$RUNNER_TEMP/reviewed.tar.gz" -C "$RUNNER_TEMP/reviewed" --strip-components=1
+          cd "$RUNNER_TEMP/reviewed"
+          python scripts/package-site.py
+          printf '%s  %s\n' "$EXPECTED_SHA256" "outputs/PDFReader-v15.5.0-Sites.zip" | sha256sum -c -
+      - name: Publish the reviewed exact commit and package
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/reviewed"
+          cat > "$RUNNER_TEMP/release-notes.md" <<'NOTES'
+          ## V15.5 · PDF 手写笔记与独立导出
+
+          - 新增四种笔、颜色和粗细设置、整笔擦除、套索移动/删除、撤销与重做。
+          - 保存笔迹、草稿恢复与版本冲突处理；生成独立的笔记 PDF，不覆盖原件。
+          - 改进打开目标页面的启动顺序，保留圈选提问及知识库回顾。
+          - 独立 Sites 安装包从空书架开始，不含原作者的 PDF、笔记、生产绑定和数据。
+
+          七组本地回归、合成 PDF 手写保存并打开副本、空实例安装构建与账号隔离检查均通过。原私人站点电脑 Chrome 和荣耀平板主要功能已实测；手机、实体笔真实压感与跨设备同步尚待验证。
+
+          [安装说明](https://github.com/Subsword/probability-chat-plugin/blob/v15.5.0/INSTALL.md) · [协作与验收报告](https://github.com/Subsword/probability-chat-plugin/blob/v15.5.0/docs/release-v15.5.md)
+
+          安装包 SHA-256: `c5ad8369b53e5681a51fe1f3c5ca8fc86e2424d1c8db9dc794a93a8898390c6e`
+
+          GitHub 版本与现有私人 ChatGPT Sites 分别发布；本次 Release 不再次部署原站。
+          NOTES
+          gh release create "$TAG" "outputs/PDFReader-v15.5.0-Sites.zip" --repo "$GITHUB_REPOSITORY" --target "$TARGET" --title "V15.5 · PDF 手写笔记与独立导出" --notes-file "$RUNNER_TEMP/release-notes.md" --latest
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json tagName,url,assets
