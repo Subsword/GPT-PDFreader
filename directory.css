@@ -85,3 +85,10 @@ body[data-mode=fullscreen] #globalKB>.kbNav{padding-right:70px}
 #batchOutput{overflow:auto;max-height:45dvh;overflow-wrap:anywhere}
 #batchOutput textarea{border:1px solid var(--line);padding:10px;user-select:text}
 #batchOutput a{color:var(--blue)}
+
+#jobDraft .draftStudy{color:inherit;white-space:normal;margin:10px 0;padding:8px 14px;background:#f5f8fc;border-radius:10px}
+#jobDraft .draftStudy p{color:inherit;margin:6px 0;line-height:1.6}
+#jobDraft .draftStudy strong{color:var(--teal)}
+#jobDraft small{display:block;line-height:1.5}
+#jobDraft h3{font-size:15px;margin:12px 0 4px}
+#jobDraft .draftStudy p,#studyView p{overflow:auto}

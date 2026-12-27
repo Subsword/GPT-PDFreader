@@ -1,4 +1,5 @@
-import {sections} from './study.js'
+import {format} from './format.mjs'
+import {sections,studyText} from './study.js'
 import {instructions} from './rules.js'
 import {prefs,context,tree,ids,descriptor,ensure,revisionSQL} from './directory.mjs'
 const str={type:'string'},num={type:'integer',minimum:0},bool={type:'boolean'}
@@ -114,8 +115,17 @@ export async function organize(name,a,db,owner,catalog){
  if(name==='get_organize_status'){
    const offset=a.offset||0
    ensure(Number.isSafeInteger(offset)&&offset>=0)
-   const rows=await all(listSQL+"AND i.state<>'pending' ORDER BY i.ordinal LIMIT 31 OFFSET ?",job,offset)
+   // Read counts first so a just-finished batch cannot show "done" with missing rows.
    const progress=await counts()
+   const rows=await all(listSQL+"AND i.state<>'pending' ORDER BY i.ordinal LIMIT 31 OFFSET ?",job,offset)
+   const refs=await all('SELECT note,sequence,page,substr(question,1,86) AS question FROM turns WHERE owner=? AND note IN (SELECT value FROM json_each(?)) ORDER BY sequence',encode(rows.map(t=>t.note)))
+   let budget=110000
+   function render(s){
+     if(!s?.sources||budget<=0)return
+     const html=format(studyText(s))
+     if(html.length>budget)return
+     budget-=html.length;return html
+   }
    const cancelled=j.state==='cancelled'
    if(cancelled&&progress.draft){
      progress.skipped=(progress.skipped||0)+progress.draft
@@ -132,7 +142,8 @@ export async function organize(name,a,db,owner,catalog){
         if(encode(draft.tags)===encode(prior.tags))delete draft.tags
         if((draft.merge||draft.folder)===prior.folders[0]){delete draft.path;delete draft.merge;delete draft.folder}
       }
-      return {id:r.note,state:cancelled?'skipped':r.state==='draft'&&stale(r,d,j)?'conflict':r.state,
+      const sources=refs.filter(t=>t.note===r.note).map((t,i)=>({...t,round:i+1})).filter(t=>draft?.study?.sources.includes(t.sequence))
+      return {sources,formatted:render(draft?.study),oldFormatted:draft?.study?render(prior.study):undefined,id:r.note,state:cancelled?'skipped':r.state==='draft'&&stale(r,d,j)?'conflict':r.state,
        study:prior.study,title:prior.title,path:d.get(prior.folders[0])?.path,tags:prior.tags,draft}
     })}
  }

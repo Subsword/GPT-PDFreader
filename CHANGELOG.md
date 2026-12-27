@@ -2,6 +2,10 @@
 
 V15 为首个正式版。条目按 GitHub 发布版本排列，同一条目可以汇集多个生产修订。
 
+## [V19.2.2 · 草稿里直接看公式，整理完成时显示正确进度](https://github.com/Subsword/probability-chat-plugin/releases/tag/v19.2.2)
+
+草稿预览和阅读器渲染配合标示轮次、显示公式；不要求用户从 TeX 字符串推断预览效果。 整理端修正完成时的异步状态竞态，处理中以读取进度提示替代过早的结论。无新增数据库迁移。 [本版报告](docs/release-v19.2.2.md)
+
 ## [V19.2.1 · 跨页多选计数、单次整理要求和公式高亮](https://github.com/Subsword/probability-chat-plugin/releases/tag/v19.2.1)
 
 批处理前端与页面桥接更新了多选状态；检索界面修正了 TeX 命中位置。 整理请求区分临时要求和已存偏好。本次未新增数据库迁移。 [本版报告](docs/release-v19.2.1.md)

@@ -169,6 +169,21 @@
         "verify.mjs",
         "worker.mjs"
       ]
+    },
+    {
+      "tag": "v19.2.2",
+      "source_commit": "62b32a945bda1e411d5aa41e855c0c313c37e8f7",
+      "method": "Reviewed portable source adaptation; source history and private build products excluded.",
+      "changed_reviewed_source_paths": [
+        "bridge.js",
+        "directory.css",
+        "organize.js",
+        "organize.mjs",
+        "tests/knowledge19.mjs",
+        "verify.mjs",
+        "widget.js",
+        "worker.mjs"
+      ]
     }
   ]
 }
