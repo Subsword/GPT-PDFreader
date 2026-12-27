@@ -1,0 +1,32 @@
+#globalKB{position:absolute;inset:0;z-index:15;background:#f5f7fb;display:flex;flex-direction:column;overflow:hidden;padding-bottom:var(--bottom)}
+.kbNav{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#globalKB>.kbNav{background:white;border-bottom:1px solid var(--line);padding:8px 4%}
+body[data-mode=fullscreen] #globalKB>.kbNav{padding-right:70px}
+.kbNav b{font-size:17px;margin-right:auto}
+.kbNav button:not(.accent),#openGlobal,#assign{color:var(--blue)}
+#shelfBar{flex-wrap:wrap}
+.kbGrid{display:grid;grid-template-columns:minmax(235px,26%) minmax(0,1fr);margin:auto;width:min(1180px,100%);flex:1;min-height:0}
+#kbFolders,.kbResults{overflow:auto;padding:16px 20px;overscroll-behavior:contain}
+#kbFolders{background:white;border-right:1px solid var(--line)}
+#kbFolders .kbNav button{padding:0 4px}
+#kbTree button,#kbList button,#assign{width:100%;justify-content:start;text-align:left;white-space:normal;overflow-wrap:anywhere;font-size:15px;min-height:42px}
+#kbTree [aria-pressed=true]{background:var(--wash);color:var(--blue)}
+#kbTitle{overflow-wrap:anywhere}
+#kbSearch,.kbForm select,.kbForm input:not([type=checkbox]){padding:10px 12px;border:1px solid #cad4e3;border-radius:10px;background:white;min-width:0;flex:1;width:100%}
+#kbSearch{margin:12px 0}
+#kbList button{margin:10px 0;display:grid;background:white;border:1px solid var(--line);padding:14px 18px;gap:5px;font-weight:400;grid-template-columns:100%}
+#kbList button:hover{border-color:#8ba5eb}
+#kbList strong{font-size:17px}
+#kbList small:first-child{color:var(--teal)}
+#kbList span{color:#52647a}
+.kbForm label{margin:10px 0;gap:8px;overflow-wrap:anywhere}
+.kbForm input[type=checkbox]{width:18px;height:18px;flex:none;accent-color:var(--blue)}
+#dirOther{overflow:auto;max-height:40dvh}
+.kbForm p{color:#9b4819;margin:8px 0}
+#kbDrawer{display:none}
+#scope{gap:1px;flex-wrap:wrap}
+#scope button{padding:0 6px}
+#notes .entry{display:grid;gap:2px;grid-template-columns:100%;padding:8px}
+#notes small{white-space:normal;overflow-wrap:anywhere}
+#thread button{white-space:normal}
+@media(max-width:760px){.kbGrid{display:flex;position:relative}.kbResults{flex:1;min-width:0;padding:10px}#kbDrawer{display:flex}#kbFolders{display:none;position:absolute;top:52px;bottom:0;left:0;width:min(86%,320px);z-index:1;box-shadow:8px 12px 22px #24335425}.drawer #kbFolders{display:block}.kbNav{gap:1px}.kbNav button{padding:0 6px}.kbNav b{font-size:15px}}

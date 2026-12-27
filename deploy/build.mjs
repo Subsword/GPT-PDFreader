@@ -14,7 +14,7 @@ const payload=gzipSync(imp.outputFiles[0].contents,{level:9})
 const count=Math.ceil(payload.length/110000)
 const parts=String(count)
 const hash=createHash('sha256').update(payload).digest('hex')
-const styles=await build({entryPoints:['widget.css','ink.css'],outdir:'dist',minify:true,write:false,charset:'utf8'})
+const styles=await build({entryPoints:['widget.css','ink.css','directory.css'],outdir:'dist',minify:true,write:false,charset:'utf8'})
 const packedCSS=deflateRawSync(styles.outputFiles.map(f=>f.text).join(''),{level:9}).toString('base64')
 const ui=await build({entryPoints:['widget.js'],bundle:true,write:false,platform:'browser',format:'iife',
  target:['chrome90','safari15'],minify:true,charset:'utf8',
@@ -22,8 +22,9 @@ const ui=await build({entryPoints:['widget.js'],bundle:true,write:false,platform
   b.onResolve({filter:/^\.\.\/probability-notes\/dist\/client\/art\.js$/},()=>({path:resolve('scripts/reader-icons.mjs')}))
  }}],
  define:{PACKED_CSS:JSON.stringify(packedCSS),BOOK:'null',BOOKS:'[]',SITE:'""',FALLBACK:'""',COMPONENT_PARTS:parts,COMPONENT_HASH:JSON.stringify(hash)}})
-const html=read('widget.html').replace('<!-- INK -->',()=>read('ink.html'))
- .replace('/* JS */',()=>ui.outputFiles[0].text.replace(/<\/script/gi,'<\\/script'))
+const bootstrap=await build({entryPoints:['bootstrap.js'],define:{READER:JSON.stringify(deflateRawSync(ui.outputFiles[0].contents,{level:9}).toString('base64'))},bundle:true,minify:true,write:false,platform:'browser',target:['chrome90','safari15']})
+const html=read('widget.html').replace('<!-- DIRECTORY -->',()=>read('directory.html')).replace('<!-- INK -->',()=>read('ink.html'))
+ .replace('/* JS */',()=>bootstrap.outputFiles[0].text.replace(/<\/script/gi,'<\\/script'))
 if(Buffer.byteLength(html)>=90000)throw Error('Widget exceeds size budget')
 const worker=await build({entryPoints:['worker.mjs'],bundle:true,write:false,platform:'neutral',format:'esm',
  mainFields:['module','main'],conditions:['import'],minify:true,charset:'utf8',target:'es2022',
