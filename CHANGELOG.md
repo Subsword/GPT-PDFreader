@@ -2,6 +2,14 @@
 
 V15 为首个正式版。此前版本保留为预发布。
 
+## [V17.0.1 · 智能整理与取消状态修正](https://github.com/Subsword/probability-chat-plugin/releases/tag/v17.0.1)
+
+17.0.0 引入分批整理、草稿预览、增量续做、逐项确认与可撤销应用，新增迁移 `0004_organize_jobs`。17.0.1 修正取消后的明细状态，隐藏未改变的分类建议；没有再增加数据库迁移。GitHub 的 V17 发布包直接包含该修正。[协作与验收](docs/release-v17.md)
+
+## [V16 · 全局知识库](https://github.com/Subsword/probability-chat-plugin/releases/tag/v16.0.0)
+
+新增多级目录、主分类与关联分类、跨书查询和按命中轮次回原文。旧收藏按原学科和主题映射，无需复制原问答。新增迁移 `0003_knowledge_tree`。[协作与验收](docs/release-v16.md)
+
 ## [V15.5 · 可编辑手写笔记](https://github.com/Subsword/probability-chat-plugin/releases/tag/v15.5.0)
 
 新增四种画笔、橡皮、套索、撤销/重做，支持草稿与独立笔记 PDF，不覆盖原文件。修正宿主连接与打开目标页的时序；原有书架、知识库和旧阅读工具保留。[协作与验收报告](docs/release-v15.5.md) 区分私人原站真机结果、协作库验证与未测项。

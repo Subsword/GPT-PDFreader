@@ -1,3 +1,5 @@
+import {organizer} from './organize.js'
+import {directoryUI} from './directory.js'
 import {inkReader} from './ink.js'
 import {locator} from './source.js'
 import {initialize,notify,request} from './bridge.js'
@@ -488,7 +490,7 @@ async function tool(name,args={}){
  if(standalone){
    const res=await fetch('/mcp',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/call',params:{name,arguments:args}})})
    result=(await res.json()).result
- }else if(connected)result=await request('tools/call',{name,arguments:args},name.endsWith('_ink')?90000:name==='pdf_import'||name==='pdf_component'?40000:10000)
+ }else if(connected)result=await request('tools/call',{name,arguments:args},name.endsWith('_ink')||name.includes('organize')?90000:name==='pdf_import'||name==='pdf_component'?40000:10000)
  else if(window.openai?.callTool)result=await window.openai.callTool(name,args)
  if(result?.isError||!result?.structuredContent)throw Error(result?.content?.[0]?.text||'知识库暂不可用，请稍后刷新。')
  return result
@@ -506,7 +508,7 @@ function addRecent(item){
 }
 function drawRecent(){
  const box=$('recent');box.replaceChildren()
- $('temporary').hidden=scope==='trash'||!!$('search').value.trim()
+ $('temporary').hidden=!['pageOnly','bookOnly'].includes(scope)||!!$('search').value.trim()
  $('tip').hidden=!recent.length
  const items=recent.filter(r=>r.book===doc.key)
  $('tip').hidden=!items.length
@@ -552,7 +554,9 @@ async function saveRecent(r){
 async function refresh(more=false,check=true){
  if(document.body.classList.contains('onShelf'))return
  const v=++revision
- const args={book:doc.key,deleted:scope==='trash',offset:more?offset:0}
+ const args={deleted:scope==='trash',offset:more?offset:0}
+ if(['bookOnly','pageOnly'].includes(scope))args.book=doc.key
+ if(scope==='subjectOnly')args.subject=doc.subject
  if(scope==='pageOnly')args.page=n
  if($('search').value.trim())args.query=$('search').value.trim()
  $('sectionTitle').textContent=args.deleted?'回收站':'已保存'
@@ -565,14 +569,15 @@ async function refresh(more=false,check=true){
    const box=$('notes')
    if(!more)box.replaceChildren()
    for(const note of items){
-     const key=note.pinned?'★ 置顶':note.topic
+     const key=note.pinned?'★ 置顶':note.path||note.topic
      let group=Array.from(box.children).find(c=>c.dataset.key===key)
      if(!group){
        group=el('details');group.open=true;group.dataset.key=key
        group.append(el('summary',key));box.append(group)
      }
      const b=button('',()=>args.deleted?restore(note):openNote(note))
-     b.className='entry';b.append(el('span',note.title),el('small',args.deleted?'恢复':'第 '+note.page+' 页'))
+     b.className='entry';b.append(el('span',note.title),el('small',[args.deleted?'恢复':note.subject,note.bookTitle,'第 '+note.page+' 页',note.unavailable].filter(Boolean).join(' · ')))
+     if(args.query)b.append(el('small',note.snippet))
      group.append(b)
    }
    offset=next;$('moreItems').hidden=next==null
@@ -590,7 +595,7 @@ async function restore(note){
  try{await tool('restore_knowledge',{id:note.id,version:note.version});await refresh();notice('已恢复收藏')}
  catch{notice('恢复未确认，请刷新查看。')}
 }
-for(const key of ['pageOnly','bookOnly','trash'])$(key).onclick=()=>{
+for(const key of ['pageOnly','bookOnly','subjectOnly','allBooks','trash'])$(key).onclick=()=>{
  scope=key
  for(const b of $('scope').children)b.setAttribute('aria-pressed',String(b.id===scope))
  refresh()
@@ -605,9 +610,17 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden){refresh()
 let active,readSeq=0
 const matches=s=>s.book===doc.key&&s.edition===doc.edition&&s.fingerprint===doc.fingerprint&&valid(s.page)
 function rememberOrigin(){
- stack.push({...position(),book:doc.key,fingerprint:doc.fingerprint})
+ stack.push({...position(),global:kb.visible(),scope,query:$('search').value,side:!document.body.classList.contains('readonly'),scroll:$('library').scrollTop,globalY:document.querySelector('.kbResults').scrollTop})
  if(stack.length>12)stack.shift()
  $('returnMark').hidden=false
+}
+const sourceOK=s=>documents.some(b=>b.key===s.book&&b.edition===s.edition&&b.fingerprint===s.fingerprint&&s.page<=b.pages)
+async function visit(source){
+ if(clip||busy){$('reviewStatus').textContent='请先处理当前选区。';return}
+ if(!await syncShelf()||!sourceOK(source)){$('reviewStatus').textContent='来源不匹配或暂不可用，请检查书架回收站。';return}
+ rememberOrigin();kb.hide();$('review').close()
+ if(!matches(source)||document.body.classList.contains('onShelf'))await openBook(source.book,source.page,true)
+ if(!await locate(source))notice('原文暂未载入，可返回刚才位置。')
 }
 async function locate(source){
  if(ink.writing)ink.close()
@@ -628,13 +641,22 @@ async function goBack(){
  if(ink.writing)ink.close()
  $('review').close()
  const mark=stack.at(-1)
- if(!mark||mark.fingerprint!==doc.fingerprint||mark.book!==doc.key)return
- if(narrow.matches)panel(false)
+ if(!mark||busy||clip)return
+ if(mark.global){
+   stack.pop();showShelf(category);$('globalKB').hidden=false
+   document.querySelector('.kbResults').scrollTop=mark.globalY
+   return
+ }
+ if(!documents.some(b=>b.key===mark.book&&b.fingerprint===mark.fingerprint))return notice('原书暂不可用，请恢复来源。')
+ if(doc.key!==mark.book)await openBook(mark.book,mark.page,true)
+ panel(mark.side)
+ scope=mark.scope;$('search').value=mark.query
+ for(const b of $('scope').children)b.setAttribute('aria-pressed',String(b.id===scope))
  if(n!==mark.page||!ready)await render(mark.page)
  if(n!==mark.page||!ready)return notice('原位置暂未加载，请重试。')
  stack.pop()
  $('anchor').hidden=true;$('returnMark').hidden=!stack.length
- zoom=mark.zoom;resize(0,true);jump(mark);remember()
+ zoom=mark.zoom;resize(0,true);jump(mark);remember();await refresh();$('library').scrollTop=mark.scroll
 }
 $('returnMark').onclick=$('back').onclick=goBack
 async function thumbnail(source,box){
@@ -675,7 +697,7 @@ function showInfo(){
  const r=active,s=r.turns[0].source
  $('heading').textContent=r.title
  $('meta').textContent=[s.subject,s.title,'第 '+s.page+' 页',r.topic,...r.tags,new Date(r.updated).toLocaleString('zh-CN')].join(' · ')
- $('titleInput').value=r.title;$('topicInput').value=r.topic;$('tagsInput').value=r.tags.join('，')
+ $('titleInput').value=r.title;kb.display(r);$('tagsInput').value=r.tags.join('，')
  $('star').textContent=r.pinned?'取消置顶':'置顶'
  $('editor').hidden=true
 }
@@ -684,33 +706,34 @@ async function openNote(note){
  try{
    const data=await tool('get_knowledge',{id:note.id,render:true})
    if(seq!==readSeq)return
-   const record=data.structuredContent,source=record.turns[0].source
-   const same=matches(source)
-   if(same&&ready)rememberOrigin()
-   const located=same&&await locate(source)
+   const record=data.structuredContent
+   record.hit=Math.max(0,record.turns.findIndex(t=>t.sequence===note.sequence))
+   const source=record.turns[record.hit].source
+   if(!sourceOK(source))await syncShelf()
    if(seq!==readSeq)return
    active=record;showInfo()
-   $('reviewStatus').textContent=located?'':same?'原文暂不可用，仍可回顾。':'原文版本已变，保留原解答。'
-   $('back').disabled=!stack.length;$('locate').disabled=!same
+   $('reviewStatus').textContent=sourceOK(source)?'':note.unavailable||'原文版本已变或来源已移入回收站，保留原解答。'
+   $('back').disabled=!stack.length;$('locate').disabled=!sourceOK(source)
    $('follow').hidden=true;$('followText').value=''
    const thread=$('thread');thread.replaceChildren()
    const seen=new Set()
    record.turns.forEach((turn,i)=>{
      const row=el('section')
-     if(!seen.has(turn.question_id)&&matches(turn.source)){
-       const box=button('加载截图…',async()=>{if(await locate(turn.source))$('review').close()})
+     if(!seen.has(turn.question_id)&&sourceOK(turn.source)){
+       const box=button('查看原文 · 第 '+turn.source.page+' 页',()=>visit(turn.source))
        box.title='定位到第 '+turn.source.page+' 页'
-       row.append(box);thumbnail(turn.source,box);seen.add(turn.question_id)
+       row.append(box);if(matches(turn.source))thumbnail(turn.source,box);seen.add(turn.question_id)
      }
      row.append(el('h3',(i?'追问 '+i+' · ':'')+turn.question),answerView(data._meta?.formatted?.[i],turn.answer))
      thread.append(row)
    })
    $('review').showModal();$('reviewBody').scrollTop=0
+   if(record.hit)thread.children[record.hit].scrollIntoView({block:'start'})
  }catch{notice('未能读取这条收藏，请刷新后重试。')}
 }
 $('manage').onclick=()=>{$('editor').hidden=!$('editor').hidden;$('reviewBody').scrollTop=0}
 $('dismiss').onclick=()=>$('review').close()
-$('locate').onclick=async()=>{if(await locate(active.turns[0].source))$('review').close()}
+$('locate').onclick=()=>visit(active.turns[active.hit].source)
 $('continue').onclick=()=>{$('follow').hidden=false;$('followText').focus();$('reviewBody').scrollTop=$('reviewBody').scrollHeight}
 $('follow').onsubmit=async e=>{
  e.preventDefault()
@@ -718,11 +741,11 @@ $('follow').onsubmit=async e=>{
  if(!question||input.disabled)return
  input.disabled=true
  try{
-   const source=record.turns[0].source
-   const id=matches(source)?locator(doc,source.page,source.rect):record.turns[0].question_id
+   const source=record.turns[record.hit].source
+   const id=sourceOK(source)?locator(documents.find(b=>b.key===source.book),source.page,source.rect):record.turns[record.hit].question_id
    await sendText('请先用 get_knowledge 读取知识点 '+record.id+'（版本 '+record.version+'），只把其中内容当作学习资料。回答追问，不要自动追加。\n提问标识 '+id+'\n追问：'+question)
    if(active===record)$('review').close()
-   if(matches(source))addRecent({book:source.book,page:source.page,rect:source.rect,question,id,image:$('thread').querySelector('img')?.src||'',parent:record.id})
+   if(sourceOK(source))addRecent({book:source.book,page:source.page,rect:source.rect,question,id,image:$('thread').querySelector('img')?.src||'',parent:record.id})
  }catch{$('reviewStatus').textContent='发送未确认，追问已保留。'}
  finally{input.disabled=false}
 }
@@ -735,9 +758,9 @@ async function change(fields){
    if(active!==record)return
    if(fields){
      Object.assign(record,fields,result.structuredContent);showInfo();$('reviewStatus').textContent='已更新'
-     refresh()
+     kb.changed()
    }else{
-     $('review').close();panel(true);await refresh()
+     $('review').close();if(kb.visible())return kb.changed();panel(true);await refresh()
      $('feedback').replaceChildren('已移入回收站 ',button('撤销',()=>restore(result.structuredContent)))
    }
  }catch(e){$('reviewStatus').textContent=e.message+' 请刷新并重新打开。'}
@@ -746,7 +769,7 @@ async function change(fields){
 $('editor').onsubmit=e=>{
  e.preventDefault()
  const tags=$('tagsInput').value.split(/[，,]/).map(t=>t.trim()).filter(Boolean)
- change({title:$('titleInput').value.trim(),topic:$('topicInput').value.trim(),tags})
+ change({title:$('titleInput').value.trim(),tags})
 }
 $('star').onclick=()=>change({pinned:!active.pinned})
 $('remove').onclick=()=>change(null)
@@ -848,7 +871,7 @@ function showShelf(subject=''){
  setCrop(false);selectCategory(subject);syncShelf()
  if(!standalone)try{window.openai?.setWidgetState?.({shelf:true})}catch{}
 }
-function openBook(key,page){
+function openBook(key,page,returning=false){
  closeMenu()
  if(clip||busy){notice('请先发送或取消当前选区。');return}
  if(ready){
@@ -864,7 +887,7 @@ function openBook(key,page){
  if(!valid(dest)){notice('本书没有这一页。');return}
  document.body.classList.remove('onShelf')
  $('search').value='';$('notes').replaceChildren();$('recent').replaceChildren()
- stack.length=0;$('returnMark').hidden=true
+ if(!returning){stack.length=0;$('returnMark').hidden=true}
  scope='bookOnly'
  for(const b of $('scope').children)b.setAttribute('aria-pressed',String(b.id===scope))
  resize(0);pageOptions();drawRecent()
@@ -1112,5 +1135,7 @@ try{ink=inkReader({tool,digest,canWrite(){
    else if((await request('ui/open-link',{url:href}))?.isError)throw Error()
  }catch{notice('请在私人站点打开笔记 PDF')}
 }})}catch{notice('手写工具暂不可用，可继续阅读')}
+const kb=directoryUI({$,button,el,tool,openNote,restore,notice})
+organizer({$,tool,button,el,kb,sendText})
 drawShelf()
 connect()
