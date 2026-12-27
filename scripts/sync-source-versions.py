@@ -17,7 +17,7 @@ OPTIONAL = ('batch.js', 'bulk.mjs', 'db/schema.ts', 'directory.css', 'directory.
 LEDGER = 'docs/source-snapshots.json'
 QUEUE = 'refs/heads/export/source-snapshots'
 OID = re.compile(r'[0-9a-f]{40}\Z')
-TAG = re.compile(r'v[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z]+(?:[.-][0-9A-Za-z]+)*)?\Z')
+TAG = re.compile(r'v[0-9]+\.[0-9]+(?:\.[0-9]+)?(?:-[0-9A-Za-z]+(?:[.-][0-9A-Za-z]+)*)?\Z')
 # No generic file upload option. Denied paths are skipped by NAME, never opened.
 PRIVATE = {'.openai','.git','.env','dist','build','node_modules','pages','assets','private','pdf','data'}
 PRIVATE_EXT = {'.pdf','.jpg','.jpeg','.gif','.png','.webp','.pem','.key','.db','.sqlite','.zip'}
@@ -143,7 +143,7 @@ def main():
     for value in a.version:
         tag,sep,commit=value.partition('=')
         if not sep or not TAG.fullmatch(tag) or not OID.fullmatch(commit): raise Stop('Expected vX.Y.Z=full-lowercase-source-commit.')
-        if tag in names or any(i['tag']==tag for i in ledger['versions']) or run(d,'show-ref','--verify','--quiet','refs/tags/'+tag,check=False).returncode==0: raise Stop('Tag already exists: '+tag)
+        if tag in names or any(tag in (i['tag'],i.get('public_tag')) for i in ledger['versions']) or any(tag in (i.get('compatibility_tag'),i.get('public_tag')) for i in ledger.get('public_release_mapping',[])) or run(d,'show-ref','--verify','--quiet','refs/tags/'+tag,check=False).returncode==0: raise Stop('Tag already exists: '+tag)
         if oid(s,commit)!=commit: raise Stop('Unknown source commit: '+commit)
         requested.append((tag,commit)); names.add(tag)
     core={p:content(d,dest_tree.get(p),p) for p in (*CORE,*OPTIONAL) if p in dest_tree}
