@@ -13,7 +13,7 @@ export const libraryTools=[
  },['kind','target','action'],true),
  make('add_category','仅当用户提交书架分类表单时新增个人大类。',{name:str},['name'],true),
  make('pdf_import','处理用户通过书架选择的私人 PDF，按顺序上传原件和逐页预览。',{
-   action:{type:'string',enum:['start','part','finish']},subject:str,title:str,pages:number,bytes:number,fingerprint:str,id:str,index:number,data:str
+   action:{type:'string',enum:['start','part','finish']},subject:str,title:str,filename:str,pages:number,bytes:number,fingerprint:str,id:str,index:number,data:str
  },['action'],true),
  make('pdf_component','按需加载内置 PDF 导入组件。',{part:number},['part'],false)
 ]
@@ -96,6 +96,7 @@ export async function libraryCall(name,a,env,user,url){
      const parts=Math.ceil(a.bytes/98304)
      await q('INSERT OR IGNORE INTO library(owner,id,subject,title,fingerprint,pages,parts,bytes,created) VALUES(?,?,?,?,?,?,?,?,?)',
        id,a.subject,a.title.trim(),a.fingerprint,a.pages,parts,a.bytes,Date.now()).run()
+     if(plain(a.filename,255))await env.BUCKET.put(dataKey(user,id,'filename'),a.filename,{onlyIf:{etagDoesNotMatch:'*'}})
      const r=await row(id)
      ensure(r.fingerprint===a.fingerprint&&r.pages===a.pages&&r.bytes===a.bytes)
      return result({id,progress:r.progress,parts,complete:!!r.completed})

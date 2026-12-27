@@ -1,0 +1,42 @@
+@media(max-width:759px),(orientation:portrait) and (max-width:1024px){body:not(.readonly) #inkUI{visibility:hidden}}
+#ink{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.writing #scroll{overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+.writing #ink{pointer-events:auto;touch-action:none;cursor:crosshair;z-index:2}
+#inkUI{position:fixed;pointer-events:none;z-index:3;color:#17253c}
+#inkUI button{padding:0;min-width:32px;-webkit-tap-highlight-color:transparent}
+#inkBall,#inkDock,#inkOptions,#inkMenu,#inkToast{position:absolute;pointer-events:auto;border-radius:22px;background:#fff;box-shadow:0 5px 23px #0e214229,0 1px 4px #13294322}
+#inkUI #inkBall,#inkToast{background:#17253c;color:white}
+#inkUI #inkBall{touch-action:none;width:46px;height:46px;border-radius:50%;cursor:grab;user-select:none}
+#inkBall svg{transform:rotate(36deg);width:22px;color:white}
+#inkDock,#inkToast{left:50%;transform:translateX(-50%)}
+#inkDock,#inkPens,#inkActions,#inkOptions>div,#inkOptions label,#inkMenu{display:flex;align-items:center;justify-content:space-between;gap:4px}
+#inkDock{bottom:8px;padding:7px 10px;max-width:calc(100% - 8px);width:max-content;gap:8px}
+#inkUI #inkPens button{position:relative;flex-direction:column;gap:1px;border-radius:13px;width:46px;font-size:12px;min-height:55px}
+#inkPens svg{height:31px;width:28px}
+#inkUI [aria-pressed=true]{color:var(--blue);background:#e6efff}
+#inkPens [data-fav=true]:after{position:absolute;right:1px;top:0;content:"★";color:#c08411}
+#inkSwatches{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+#inkUI .pigment,#mixInk{border-radius:50%;width:26px;height:26px;min-width:0;min-height:0;border:3px solid white;padding:0;outline:1px solid #15294416}
+#inkUI .pigment[aria-pressed=true]{outline:2px solid #2d5aff}
+#inkActions button,#favPen{font-size:23px}
+#inkUI #inkDone{padding:0 9px;font-size:14px;background:var(--wash);color:var(--blue)}
+#inkActions #inkMore{font-size:14px}
+#inkOptions,#inkMenu{bottom:calc(100% + 8px);padding:12px 18px;max-height:calc(100dvh - 215px);overflow:auto;max-width:100%}
+#inkOptions{width:274px;background:#fffdf6;left:0}
+#inkOptions>div:first-child{padding-left:35%}
+#inkOptions label{margin:4px 0 10px;font-size:14px}
+#penWidth{flex:1;min-width:0;accent-color:var(--blue)}
+#mixInk{background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red);cursor:pointer}
+#mixInk::-webkit-color-swatch{opacity:0}
+#inkMenu{right:0;gap:18px}
+#inkRemove{color:#bf343b}
+#inkToast{position:fixed;top:62px;z-index:12;font-size:14px;padding:6px 16px;max-width:94vw}
+#inkToast:active{transform:translateX(-50%)}
+#inkUI.compact #inkDock{flex-wrap:wrap;width:333px;padding:6px 10px}
+#inkUI.compact #inkPens{width:100%;gap:0}
+#inkUI.compact #inkSwatches{display:flex}
+#inkUI.compact #inkBall[aria-expanded=true]{display:none}
+#inkUI.compact #inkActions{gap:0}
+#inkUI.compact #inkPens button{width:16%}
+#inkUI.compact #inkActions button{min-width:29px}
+#inkUI.compact #inkOptions{left:50%;transform:translateX(-50%)}

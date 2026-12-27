@@ -3,7 +3,7 @@ import { join, resolve, relative, isAbsolute, sep } from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { createHash } from 'node:crypto'
-import { gzipSync } from 'node:zlib'
+import { gzipSync, deflateRawSync } from 'node:zlib'
 import { build } from 'esbuild'
 import { generateDemoAssets } from './scripts/generate-demo-assets.mjs'
 
@@ -77,12 +77,14 @@ const count=Math.ceil(bytes.length/110000)
 mkdirSync(join(client,'import'),{recursive:true})
 for(let j=0;j<count;j++)write(join(client,'import',j+'.bin'),bytes.subarray(j*110000,(j+1)*110000))
 copyFileSync('node_modules/pdfjs-dist/LICENSE',join(client,'import/LICENSE.txt'))
+const styles=await build({entryPoints:['widget.css','ink.css'],outdir:'dist',minify:true,write:false,charset:'utf8'})
+const packedCSS=deflateRawSync(styles.outputFiles.map(f=>f.text).join(''),{level:9}).toString('base64')
 const built=await build({
   plugins:[localOnly],
-  entryPoints:['widget.js'],define:{BOOK:JSON.stringify(doc),SITE:JSON.stringify(site),BOOKS:JSON.stringify(catalog.map(({toc,...b})=>b)),FALLBACK:JSON.stringify(texts[6]),COMPONENT_PARTS:String(count),COMPONENT_HASH:JSON.stringify(createHash('sha256').update(bytes).digest('hex'))},
+  entryPoints:['widget.js'],define:{PACKED_CSS:JSON.stringify(packedCSS),BOOK:JSON.stringify(doc),SITE:JSON.stringify(site),BOOKS:JSON.stringify(catalog.map(({toc,...b})=>b)),FALLBACK:JSON.stringify(texts[6]),COMPONENT_PARTS:String(count),COMPONENT_HASH:JSON.stringify(createHash('sha256').update(bytes).digest('hex'))},
   charset:'utf8',bundle:true,write:false,platform:'browser',format:'iife',target:['chrome90','safari15'],minify:true
 })
-const page=read('widget.html','utf8').replace('/* CSS */',()=>read('widget.css','utf8'))
+const page=read('widget.html','utf8').replace('<!-- INK -->',()=>read('ink.html','utf8'))
   .replace('/* JS */',()=>built.outputFiles[0].text.replace(/<\/script/gi,'<\\/script'))
 if(Buffer.byteLength(page)>90000)throw Error('Keep the MCP HTML within 90,000 bytes')
 write(join(client,'index.html'),page)

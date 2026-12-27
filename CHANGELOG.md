@@ -2,6 +2,10 @@
 
 V15 为首个正式版。此前版本保留为预发布。
 
+## [V15.5 · 可编辑手写笔记](https://github.com/Subsword/probability-chat-plugin/releases/tag/v15.5.0)
+
+新增四种画笔、橡皮、套索、撤销/重做，支持草稿与独立笔记 PDF，不覆盖原文件。修正宿主连接与打开目标页的时序；原有书架、知识库和旧阅读工具保留。[协作与验收报告](docs/release-v15.5.md) 区分私人原站真机结果、协作库验证与未测项。
+
 ## [V15.1 · 独立部署版](https://github.com/Subsword/probability-chat-plugin/releases/tag/v15.1.0)
 
 新增空书架、独立部署包和 [安装说明](INSTALL.md)。按 ChatGPT Sites 的 Worker、D1、R2 与 MCP 约定配置新实例，沿用 V15 阅读与收藏功能。

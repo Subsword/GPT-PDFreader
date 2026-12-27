@@ -1,6 +1,10 @@
+import {inkReader} from './ink.js'
 import {locator} from './source.js'
 import {initialize,notify,request} from './bridge.js'
 import {icon} from '../probability-notes/dist/client/art.js'
+import {inflateSync} from 'fflate'
+// Synchronous, inline CSS: no remote request, eval, or async host startup race.
+document.getElementById('readerStyle').textContent=new TextDecoder().decode(inflateSync(Uint8Array.from(atob(PACKED_CSS),c=>c.charCodeAt(0))))
 const $=id=>document.getElementById(id),all=q=>document.querySelectorAll(q)
 for(const el of all('[data-icon]'))el.innerHTML=icon(el.dataset.icon)
 $('next').innerHTML=icon('next')
@@ -18,6 +22,7 @@ function unpack(result){
  const image=layout?.image||result?.content?.find(block=>block.type==='image'&&block.mimeType==='image/webp')?.data
  return layout&&image?{...layout,image}:null
 }
+let linking=Promise.resolve()
 let displayMode='inline',available=[],inlineHeight=760,noticeTimer,openingPage,restorePoint
 const pin=$('pin')
 function position(){
@@ -42,6 +47,7 @@ function updateMode(ctx={}){
  if(Array.isArray(ctx.availableDisplayModes))available=ctx.availableDisplayModes
  const mode=ctx.displayMode||displayMode
  if(!['inline','pip','fullscreen'].includes(mode))return
+ if(displayMode!==mode&&displayMode!=='inline')ink.close()
  const changed=displayMode!==mode,mark=changed&&ready?position():null
  displayMode=mode
  const dims=ctx.containerDimensions
@@ -84,6 +90,7 @@ async function keepOpen(){
 pin.onclick=async()=>{
  pin.disabled=true
  try{
+   if(displayMode==='fullscreen')ink.close()
    if(displayMode!=='inline')await setMode(displayMode==='pip'?'fullscreen':'inline')
    else if(!await keepOpen()){
      const msg=$('pinNotice')
@@ -107,7 +114,7 @@ function accept(result){
  if(state.shelf){
    if(restorePoint?.book&&documents.some(b=>b.key===restorePoint.book&&b.fingerprint===restorePoint.fingerprint)){
      opened=true;openBook(restorePoint.book,restorePoint.page)
-   }else if(connected||window.openai?.callTool)showShelf()
+   }else showShelf()
    return
  }
  const data=unpack(result)
@@ -158,9 +165,10 @@ async function connect(){
    else if(g?.toolOutput)accept({structuredContent:g.toolOutput,_meta:g.toolResponseMetadata})
  }
  window.addEventListener('openai:set_globals',e=>globals(e.detail?.globals))
- const handshake=initialize(receive)
+ const handshake=initialize(receive,()=>ink.flush())
+ linking=handshake.then(()=>{connected=true},()=>{})
  globals(window.openai)
- setTimeout(()=>{if(!opened)showShelf()},1800)
+ setTimeout(()=>{if(!opened)syncShelf()},1800)
  try{
    const info=await handshake
    connected=true
@@ -203,15 +211,19 @@ async function readPage(book,page,key){
    const response=await fetch('/pages/'+page+'.json')
    if(response.ok)data=await response.json()
  }else{
+   if(!standalone&&!connected&&!window.openai?.callTool)await linking
    const args={page,book}
    const name='read_probability_page'
    let result
    if(standalone)result=await tool(name,args)
    else if(connected){
-     try{result=await request('tools/call',{name,arguments:args},name==='pdf_import'||name==='pdf_component'?40000:10000)}catch{}
+     try{result=await request('tools/call',{name,arguments:args},15000)}catch{}
    }
    data=unpack(result)
-   if(!data&&window.openai?.callTool)data=unpack(await window.openai.callTool(name,args))
+   if(!data&&window.openai?.callTool){
+     try{data=unpack(await window.openai.callTool(name,args))}catch{}
+     if(!data&&!result){await linking;if(connected)data=unpack(await request('tools/call',{name,arguments:args},15000))}
+   }
  }
  if(data?.page!==page||!data.image)throw Error('Preview unavailable')
  if(doc.key===book&&Math.abs(page-n)<=2){
@@ -245,7 +257,7 @@ function drawPage(data,img){
  canvas.setAttribute('aria-label','笔记第 '+data.page+' 页')
  const layer=document.createElement('div')
  layer.className='textLayer'
- for(const [x,y,w,h,str] of data.spans){
+ for(const [x,y,w,h,str] of data.spans||[]){
    const span=document.createElement('span')
    span.textContent=str
    span.style.cssText='left:'+x/data.width*100+'%;top:'+y/data.height*100+'%;width:'+w/data.width*100+'%;height:'+h/data.height*100+'%;font-size:'+h/data.width*100+'cqw'
@@ -264,7 +276,7 @@ function panel(on){
 }
 narrow.onchange=()=>panel(!narrow.matches)
 panel(!narrow.matches)
-$('toggle').onclick=()=>{setCrop(false);panel(document.body.classList.contains('readonly'))}
+$('toggle').onclick=()=>{if(ink.writing)ink.close();setCrop(false);panel(document.body.classList.contains('readonly'))}
 function resize(delta,preserve=false){
  if(!preserve)zoom=delta?Math.min(2.6,Math.max(.6,zoom+delta*.2)):1
  $('scale').textContent=Math.round(zoom*100)+'%'
@@ -285,9 +297,9 @@ function pageOptions(){
 }
 $('prev').onclick=()=>render(n-1); $('next').onclick=()=>render(n+1)
 $('num').onchange=()=>render(+$('num').value)
-async function render(page){
- if(!valid(page))return
- closeMenu()
+async function render(page,reopen=false){
+ if(!valid(page)||ink.writing)return
+ ink.hide();closeMenu()
  n=page;ready=false;setCrop(false)
  $('anchor').hidden=true
  if(scope==='pageOnly')refresh()
@@ -315,6 +327,7 @@ async function render(page){
      jump(mark)
    }
    remember()
+   try{ink.show(doc,data,reopen)}catch{notice('手写工具暂不可用，可继续阅读')}
  }catch{
    if(v!==version)return
    const msg=document.createElement('div'),retry=document.createElement('button'),body=document.createElement('article')
@@ -470,11 +483,12 @@ function notice(text){
  noticeTimer=setTimeout(()=>$('pinNotice').hidden=true,3000)
 }
 async function tool(name,args={}){
+ if(!standalone&&!connected&&(!window.openai?.callTool||name.endsWith('_ink')))await linking
  let result
  if(standalone){
    const res=await fetch('/mcp',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/call',params:{name,arguments:args}})})
    result=(await res.json()).result
- }else if(connected)result=await request('tools/call',{name,arguments:args},name==='pdf_import'||name==='pdf_component'?40000:10000)
+ }else if(connected)result=await request('tools/call',{name,arguments:args},name.endsWith('_ink')?90000:name==='pdf_import'||name==='pdf_component'?40000:10000)
  else if(window.openai?.callTool)result=await window.openai.callTool(name,args)
  if(result?.isError||!result?.structuredContent)throw Error(result?.content?.[0]?.text||'知识库暂不可用，请稍后刷新。')
  return result
@@ -596,6 +610,7 @@ function rememberOrigin(){
  $('returnMark').hidden=false
 }
 async function locate(source){
+ if(ink.writing)ink.close()
  if(!matches(source))return false
  if(narrow.matches)panel(false)
  if(n!==source.page||!ready)await render(source.page)
@@ -610,6 +625,7 @@ async function locate(source){
  return true
 }
 async function goBack(){
+ if(ink.writing)ink.close()
  $('review').close()
  const mark=stack.at(-1)
  if(!mark||mark.fingerprint!==doc.fingerprint||mark.book!==doc.key)return
@@ -827,7 +843,7 @@ function showShelf(subject=''){
    const mark=position()
    positions.delete(doc.key);positions.set(doc.key,mark)
  }
- ready=false;version++;revision++;readSeq++;opened=true
+ ink.hide();ready=false;version++;revision++;readSeq++;opened=true
  document.body.classList.add('onShelf')
  setCrop(false);selectCategory(subject);syncShelf()
  if(!standalone)try{window.openai?.setWidgetState?.({shelf:true})}catch{}
@@ -840,7 +856,7 @@ function openBook(key,page){
  }
  const next=documents.find(d=>d.key===key)
  if(!next)return notice('请刷新书架后重试。')
- opened=true;revision++;readSeq++;ready=false
+ ink.hide();opened=true;revision++;readSeq++;ready=false
  doc=next
  if(!page)restorePoint=positions.get(key)
  if(restorePoint&&(restorePoint.book&&restorePoint.book!==key||restorePoint.fingerprint&&restorePoint.fingerprint!==doc.fingerprint))restorePoint=null
@@ -853,7 +869,7 @@ function openBook(key,page){
  for(const b of $('scope').children)b.setAttribute('aria-pressed',String(b.id===scope))
  resize(0);pageOptions();drawRecent()
  refresh()
- return render(dest)
+ return render(dest,true)
 }
 $('home').onclick=()=>showShelf()
 $('upCategory').onclick=()=>showShelf(doc.subject)
@@ -918,7 +934,7 @@ $('importForm').onsubmit=async e=>{
    status('准备导入组件…')
    await ensureImporter()
    const send=async args=>(await tool('pdf_import',args)).structuredContent
-   const id=await window.importReaderPDF(bytes,{subject,title,fingerprint},send,status)
+   const id=await window.importReaderPDF(bytes,{subject,title,fingerprint,filename:file.name},send,status)
    await syncShelf()
    $('importDialog').close()
    if(documents.some(d=>d.key===id))openBook(id)
@@ -1037,7 +1053,7 @@ const view=$('scroll')
 let gesture
 const pair=([a,b])=>({x:(a.clientX+b.clientX)/2,y:(a.clientY+b.clientY)/2,
  distance:Math.max(1,Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY))})
-const allowed=()=>ready&&$('crop').hidden&&!clip&&!busy&&$('switcher').hidden&&!document.querySelector('dialog[open]')
+const allowed=()=>!ink.writing&&ready&&$('crop').hidden&&!clip&&!busy&&$('switcher').hidden&&!document.querySelector('dialog[open]')
 view.addEventListener('touchstart',e=>{
  if(!allowed()||e.touches.length>2){gesture=null;return}
  if(e.touches.length===2){
@@ -1082,5 +1098,19 @@ view.addEventListener('touchend',e=>{
  if(valid(next))render(next)
  else notice(dx<0?'已经是最后一页':'已经是第一页')
 })
+let ink={close(){},hide(){},show(){},flush(){}}
+try{ink=inkReader({tool,digest,canWrite(){
+ if(!ready||clip||busy){notice('请先完成当前选区');return false}
+ gesture=null;setCrop(false);closeMenu()
+ if(narrow.matches)panel(false)
+ return true
+},async showPDF(s){
+ const href=s.href||SITE+'/annotated/'+encodeURIComponent(s.book)+'.pdf'
+ try{
+   if(standalone)window.open(href,'_blank','noopener')
+   else if(window.openai?.openExternal)await window.openai.openExternal({href})
+   else if((await request('ui/open-link',{url:href}))?.isError)throw Error()
+ }catch{notice('请在私人站点打开笔记 PDF')}
+}})}catch{notice('手写工具暂不可用，可继续阅读')}
 drawShelf()
 connect()

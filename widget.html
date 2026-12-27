@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>PDF阅读器 · 我的书架</title><style>/* CSS */</style></head>
+<title>PDF阅读器 · 我的书架</title><style id="readerStyle"></style></head>
 <body class="onShelf">
 <section id="shelf" aria-label="书架">
   <div id="shelfBar">
@@ -54,7 +54,7 @@
 </header>
 <div id="pinNotice" hidden role="status"></div>
 <main>
-  <section id="scroll" aria-label="PDF 阅读区"><div id="paper"><div id="anchor" hidden></div><div id="content">正在打开笔记…</div><div id="crop" hidden><div id="rect" hidden></div></div></div></section>
+  <section id="scroll" aria-label="PDF 阅读区"><div id="paper"><div id="anchor" hidden></div><div id="content">正在打开笔记…</div><canvas id="ink" hidden aria-label="手写笔迹"></canvas><div id="crop" hidden><div id="rect" hidden></div></div></div></section>
   <aside aria-label="知识库">
     <div class="eyebrow"><h1>知识库</h1><button id="refresh">刷新</button><button id="fold" aria-label="收起知识库" data-icon="x"></button></div>
     <input type="search" id="search" placeholder="搜索标题、问题、标签" aria-label="搜索收藏" maxlength="80">
@@ -96,4 +96,4 @@
 <dialog id="preview"><div class="eyebrow"><b>提问预览</b><button data-icon="x" id="close" aria-label="关闭预览"></button></div>
 <img id="detail" alt="圈选内容" hidden><div id="prompt"></div><p id="notice">未连接 ChatGPT，仅预览问题。</p>
 <div id="actions"><button id="edit">继续编辑</button><button id="copy">复制问题文字</button></div></dialog>
-<script>/* JS */</script></body></html>
+<!-- INK --><script>/* JS */</script></body></html>

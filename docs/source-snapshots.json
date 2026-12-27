@@ -55,6 +55,18 @@
         "widget.html",
         "widget.js"
       ]
+    },
+    {
+      "tag": "v15.5.0",
+      "source_commit": "5c38f352b9318fd019e921b732063e4af9da4303",
+      "exported_core_sha256": "95452e23f51a02beb8146c61dcadce394a0d8fdd781008194f9e9ecf3b5643c2",
+      "changed_core_files": [
+        "bridge.js",
+        "widget.html",
+        "widget.js",
+        "worker.mjs"
+      ],
+      "method": "reviewed portable adaptation from release/v15.1; new ink components and portable build/test changes also reviewed"
     }
   ]
 }

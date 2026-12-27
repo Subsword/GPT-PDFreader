@@ -31,8 +31,10 @@ assert(doc.includes('id="shelfTitle">我的PDF'))
 await rpc('resources/read',{uri:'ui://widget/probability-reader-v13.html'})
 await rpc('resources/read',{uri:'ui://widget/probability-reader-v12.html'})
 const {tools}=await rpc('tools/list')
-assert.equal(tools.length,15)
-assert.deepEqual(tools.filter(t=>!t.annotations.readOnlyHint).map(t=>t.name),['save_knowledge','update_knowledge','delete_knowledge','restore_knowledge','change_shelf','add_category','pdf_import'])
+assert.equal(tools.length,17)
+assert.equal((await rpc('server/discover')).serverInfo.version,'15.5.0')
+for(const v of ['14','15','15-1','15-5'])await rpc('resources/read',{uri:'ui://widget/probability-reader-v'+v+'.html'})
+assert.deepEqual(tools.filter(t=>!t.annotations.readOnlyHint).map(t=>t.name),['save_knowledge','update_knowledge','delete_knowledge','restore_knowledge','change_shelf','add_category','pdf_import','save_reader_ink'])
 assert(tools.slice(3).every(t=>!t._meta.ui.resourceUri))
 await rpc('resources/read',{uri:'ui://widget/probability-reader-v10.html'})
 await rpc('resources/read',{uri:'ui://widget/probability-reader-v11.html'})
@@ -111,7 +113,7 @@ try{
      if(i>1)await p.locator('#num').selectOption(''+i)
      await p.locator('#select:enabled').waitFor()
      assert.equal(await p.locator('#num').inputValue(),''+i)
-     assert(await p.locator('canvas').evaluate(c=>c.width>=1400&&c.height>1900))
+     assert(await p.locator('#content canvas').evaluate(c=>c.width>=1400&&c.height>1900))
      assert(await p.locator('header').evaluate(h=>h.scrollWidth<=h.clientWidth))
      if(i===7)assert.match(await p.locator('.textLayer').textContent(),/tile/i)
    }
@@ -138,7 +140,7 @@ try{
          modes.push(m.params.mode)
          result={mode:type==='reject'?'inline':type==='text'?'fullscreen':m.params.mode}
        }else if(m.method==='tools/call'){
-         if(m.params.name==='list_knowledge'||m.params.name==='list_documents')result={isError:true}
+         if(['list_knowledge','list_documents','read_reader_ink'].includes(m.params.name))result={isError:true}
          else{
            if(m.params.name!=='read_probability_page')throw Error('Wrong page call')
            result=m.params.arguments.page===7?preview:{isError:true}

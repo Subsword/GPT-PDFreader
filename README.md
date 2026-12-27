@@ -1,42 +1,52 @@
-# PDF阅读器
+# ChatGPT PDF阅读器（ChatGPT PDF Reader） · V15.5
 
-**V15.1 · 独立部署版**　[逐版改动和参考](CHANGELOG.md) · [GitHub Releases](https://github.com/Subsword/probability-chat-plugin/releases)
+在 ChatGPT 对话里读 PDF：圈选公式或段落向 GPT 提问，决定要不要收藏；也可以直接在原页上手写，得到一份**不覆盖原件**的笔记 PDF。
 
-阅读时圈选原文，把问题发给当前 ChatGPT 对话。确认有用后再收藏，回顾时读取已保存的解答和原文位置。书架按大类管理多个 PDF，支持导入和继续阅读。支持双指缩放、左右滑动翻页、前后页预取和书名下拉切换。点击「删除大类」或「删除 PDF」才显示卡片右下角的删除入口，点「完成」即可收起。
+[本版 Release](https://github.com/Subsword/probability-chat-plugin/releases/tag/v15.5.0) · [安装说明](INSTALL.md) · [V15.5 协作与验收报告](docs/release-v15.5.md) · [逐版变更](CHANGELOG.md)
 
-## 安装到自己的 ChatGPT
+## 怎样开始用
 
-下载 [PDFReader-v15.1.0-Sites.zip](https://github.com/Subsword/probability-chat-plugin/releases/download/v15.1.0/PDFReader-v15.1.0-Sites.zip)，解压后用自己的 Codex 打开，发送「按照 INSTALL.md 安装到我的 GPT」。需要创建 Sites 和托管插件的权限。详见[安装说明](INSTALL.md)。
+- **已装原私人插件**：在 ChatGPT **新对话**里选择 `@PDF阅读器`，发送「打开书架」。已有书架不用重建。旧对话里已经显示的卡片不一定会变成新版。
+- **在自己的账号安装**：从本版 Release 获取空书架安装包，或从本标签执行 `node scripts/prepare-site.mjs ../pdf-reader-starter` 导出干净源码，再按 [INSTALL.md](INSTALL.md) 用自己的 Sites、D1 和 R2 安装。新实例**不含**原作者的书、收藏或笔迹。
+- **参与开发**：使用本页下方的合成样本开发流程。运行本地预览、合并代码或创建 GitHub Release 都**不会**修改已上线的私人插件。
 
-部署包使用空书架和独立存储。开发者可执行 `node scripts/prepare-site.mjs ../pdf-reader-starter` 导出同样的干净工程，目标目录须尚不存在。以下命令仅用于开发仓库的合成演示与回归。
+## V15.5：从书写到打开笔记
 
-## 快速验证
+1. 打开某本 PDF，点右下角可拖动吸边的笔尖，选择圆珠笔、钢笔、铅笔或荧光笔；再次点当前画笔可调粗细与颜色。各笔偏好保留在当前设备。
+2. 在页上书写。书写模式会暂时锁定滚动、翻页和圈选，避免一落笔就移走页面。用橡皮整笔擦除，或用套索移动、删除选中笔迹；撤销与重做针对本次打开的当前页。
+3. 点「完成」或收起工具。笔迹有改动时，保存可编辑的数据，并从原件生成独立 PDF；在「••• → 打开笔记 PDF」查看副本。出现失败或版本冲突提示时保留草稿，按提示重试或合并，不要把提示消失当作已保存。
+4. 继续用原来的书架、缩放、翻页、圈选提问与知识库。知识点的收藏仍需明确操作；手写笔迹的保存不会把问答自动收藏。
 
-建议 Node.js 24、npm、Python 3.9+ 和 Chrome。Node 的内置 SQLite 用于隔离测试，可能显示实验性特性提示。所有验证使用生成的样册和测试数据。
+本版修正宿主连接尚未就绪就请求页图、以及启动时过早显示兜底书架的问题，保留原阅读工具、旧卡片资源入口与缓存协议。**这不是“三端打不开”的统一根因结论**：已有电脑 Chrome 与荣耀平板的真机记录；手机、物理笔压感和跨设备笔迹同步仍未实测。
+
+## 给协作者：不用私人教材也能开工
+
+从本版本创建自己的工作分支；使用 Node.js 24、npm、Python 3.9+ 和 Chrome/Chromium。下列操作只在本地进行：
 
 ```bash
+git clone --branch v15.5.0 https://github.com/Subsword/probability-chat-plugin.git
+cd probability-chat-plugin
+git switch -c feature/my-change
 npm ci
-npm test             # 自动构建合成资料，验证 MCP 和收藏读写
-npm run test:reader  # 无头 Chrome 检查交互与回顾
-npm run test:shelf   # 书架、切书、模拟上传和断点续传
-npm run test:controls # 手势、预取、导航与删除恢复
-npm run test:sync    # 版本同步工具的隔离测试
+npm test               # 构建合成书目，检查 Worker/MCP 与知识库
+npm run dev            # 按终端显示的本机地址进入模拟阅读器
 ```
 
-可选的 `npm run dev` 只向本机提供合成阅读和发问预览。模拟宿主仅接收本地消息，不调用 GPT，不提供生产写入能力。知识库写入和 PDF 上传通过隔离测试验证。浏览器回归不代表原生 ChatGPT 客户端验收。
+笔迹与 PDF 导出回归（建议在 Python 虚拟环境里安装渲染依赖；运行前先完成上面的 `npm test`）：
 
-## 源码结构
+```bash
+python -m pip install -r requirements.txt
+npm run test:ink       # 独立笔迹存储、草稿/冲突、回读并比较 PDF 页图
+```
 
-- `widget.js`、`widget.html`、`widget.css`、`bridge.js` 负责页面与宿主通信。
-- `worker.mjs` 提供 MCP 工具与资源。部署时必须由受信任的宿主提供认证身份，禁止在公开主机直接信任外部请求头。
-- `knowledge.mjs`、`source.js`、`format.mjs` 负责保存、定位及问答渲染。
-- `db/schema.ts` 与 `drizzle/` 维护迁移，先迁移再提供请求。回退时保留已有记录和迁移历史。
-- `library.mjs` 与 `pdf-import.js` 负责书架及 PDF 导入。模拟环境只使用合成样册和内存存储。
+常用检查：`npm run test:browser`（本地浏览器写一笔、保存并打开笔记副本）、`npm run test:reader`（阅读器）、`npm run test:shelf`（书架/导入）、`npm run test:controls`（手势/导航）、`npm run test:sync`（脱敏版本同步）。本版笔迹与导出检查的命令、结果和未测项见[协作报告](docs/release-v15.5.md)。
 
-## 版本与资料边界
+| 从哪里改 | 负责什么 |
+| --- | --- |
+| `widget.*`、`bridge.js` | 启动、翻页与缩放、圈选、宿主通信 |
+| `ink.js`、`ink.html`、`ink.css`、`ink-geometry.js` | 悬浮工具栏、书写/擦除/套索、坐标与笔宽 |
+| `ink-sync.js`、`ink-store.mjs`、`ink-pdf.mjs` | 草稿与冲突、服务端隔离、生成笔记 PDF |
+| `worker.mjs`、`knowledge.mjs`、`library.mjs`、`pdf-import.js` | MCP 与资源、知识库、书架及导入 |
+| `demo/`、`tests/`、`deploy/` | 合成宿主、隔离回归、空书架安装包 |
 
-协作版采用独立合成构建，基础样册 18 页。私有构建命令 `npm run build:private` 需要授权的 `BOOK_ASSET_DIR` 和 HTTPS 来源 `SITE_URL`，仅处理一份指定样册，目录需提供 library.json、docs/1.json、docs/1.pdf 和渲染依赖。它不会连接或部署生产站点。完整私人书目生成流程不随库分发。
-
-[最初知识库设计](docs/phase1.md)和 [V10 验证记录](docs/demo-validation.md) 为历史材料。后续版本以变更记录和对应测试为准。按[版本同步说明](docs/local-github-sync.md)维护独立协作历史。禁止提交实际课程、收藏、构建物、站点配置或令牌。
-
-V11 起除五个核心文件外，还需独立审查知识库模块、数据库迁移、测试以及后续书架组件。五文件同步器不会自动处理这些文件。版本映射见 [source-snapshots.json](docs/source-snapshots.json)。回退以先前版本标签为参照，保留数据库、原件、收藏和迁移。
+模拟宿主不调用真实 GPT，不能据此宣称原生浮窗、物理手写笔、账号云端持久化或跨设备同步通过。新任务先看 [AGENTS.md](AGENTS.md)；详细的快照筛选规则见[安全同步说明](docs/local-github-sync.md)。不要复制原仓库历史、私人 PDF/页图、聊天、笔迹、数据库、凭据、站点身份、截图、构建目录。仓库使用合成数据；生产发布使用单独授权的原私人站点流程。回退代码不等于回滚或清空用户数据。
