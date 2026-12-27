@@ -6,7 +6,7 @@ const scopes={new:'增量',all:'全库',subject:'学科',folder:'分类'}
 export function organizer({$,tool,button,el,kb,sendText}){
  const dialog=$('organizer'),pick=$('jobPick'),scope=$('jobScope'),target=$('jobTarget'),draft=$('jobDraft'),buttons=$('jobButtons')
  let jobs,version=0,working=false,request,next
- const key=$('ruleKey'),value=$('ruleValue'),temp=$('temporary'),result=$('ruleResult')
+ const key=$('ruleKey'),value=$('ruleValue'),temp=$('jobTemporary'),result=$('ruleResult')
  const saved=()=>new Map(kb.settings().filter(t=>t.key.startsWith('rule:')).map(t=>[t.key.slice(5),t.value]))
  function fill(){value.value=saved().get(key.value)??defaults(key.value);result.textContent=''}
  key.onchange=fill

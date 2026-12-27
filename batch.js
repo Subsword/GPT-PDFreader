@@ -10,7 +10,7 @@ export function batchUI({$,el,button,tool,options,show,revision}){
  const ok=$('confirmBatch'),info=$('batchInfo'),output=$('batchOutput'),bar=$('selection')
  let last,link,working=false
  function count(){
-   $('total').textContent='已选 '+selected.size
+   $('selectedCount').textContent='已选 '+selected.size
    $('operate').disabled=!selected.size
    for(const b of $('kbList').children){
      if(!bar.hidden)b.setAttribute('aria-pressed',selected.has(b.dataset.id))

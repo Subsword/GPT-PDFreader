@@ -9,7 +9,18 @@ const aliases=[
  ['概率论',['互斥事件','互不相容事件']],
  ['大学物理',['高斯定律','高斯定理']]
 ]
-const fold=s=>s.replace(/\\(?:mid|vert)\b|｜/g,'|').replace(/\\(?:left|right)\b/g,'').replace(/([_^])\{([a-zA-Z0-9])\}/g,'$1$2').replace(/\s+/g,'')
+// Normalize in a single pass. Record original offsets on demand so a TeX
+// control sequence never gets truncated at the end of a highlight.
+const token=/\\(?:mid|vert)\b|｜|\\(?:left|right)\b|([_^])\{([a-zA-Z0-9])\}|\s+|[\s\S]/g
+function fold(text,positions){
+ let value=''
+ for(const m of text.matchAll(token)){
+   const raw=m[0],part=m[1]?m[1]+m[2]:raw==='｜'||raw==='\\mid'||raw==='\\vert'?'|':raw.length===1?raw.trim():''
+   if(positions)for(let i=0;i<part.length;i++)positions.push([m.index+i,m.index+(i===part.length-1?raw.length:1)])
+   value+=part
+ }
+ return value
+}
 const grams=s=>s.length<2?[s]:Array.from({length:s.length-1},(_,i)=>s.slice(i,i+2))
 const plain=s=>/[()|_^=\\]/.test(s)?s:s.toLowerCase()
 export class Lookup{
@@ -42,7 +53,7 @@ export class Lookup{
    this.rows.set(row.id,{...row,fields})
  }
  find(query,filter){
-   const parts=[...new Set((/^第\s*\d+\s*页$/.test(query)||/[()|｜\\_^]/.test(query)?[query]:query.split(/\s+/)).map(fold).filter(Boolean))]
+   const parts=[...new Set((/^第\s*\d+\s*页$/.test(query)||/[()|｜\\_^]/.test(query)?[query]:query.split(/\s+/)).map(t=>fold(t)).filter(Boolean))]
    const scores=new Map()
    for(const part of parts){
      const options=[[null,part]]
@@ -66,14 +77,9 @@ export class Lookup{
      const {fields,turns,...r}=this.rows.get(id)
      const hits=[...map.values()].sort((a,b)=>b.points-a.points)
      const {f,word,index}=hits[0],t=f.turn
-     let start=f.text.toLowerCase().indexOf(word.toLowerCase())
-     if(start<0){
-       let lo=0,hi=f.text.length
-       while(lo<hi){const mid=(lo+hi)>>1;if(fold(f.text.slice(0,mid)).length<=index)lo=mid+1;else hi=mid}
-       start=Math.max(0,lo-1)
-     }
-     let end=start+word.length
-     while(end<f.text.length&&fold(f.text.slice(start,end)).length<word.length&&end-start<300)end++
+     const offsets=[]
+     fold(f.text,offsets)
+     const start=offsets[index]?.[0]??0,end=offsets[index+word.length-1]?.[1]??f.text.length
      return {...r,score:map.size*100+hits.reduce((s,h)=>s+h.points,0),page:t.page,sequence:t.sequence,
        snippet:f.kind+' · '+f.text.slice(Math.max(0,start-20),Math.max(end,start+85)),marks:[f.text.slice(start,end),...hits.map(h=>h.word)]}
    })
@@ -99,7 +105,7 @@ export function localIndex(tool){
 
 export const pair=(x,y)=>'hide:'+JSON.stringify([x,y].sort())
 function signals(r){
- const tags=new Set([...r.tags,...(r.study.concepts||'').split(/[、,，；; ]/)].map(fold).filter(t=>t.length>1))
+ const tags=new Set([...r.tags,...(r.study.concepts||'').split(/[、,，；; ]/)].map(t=>fold(t)).filter(t=>t.length>1))
  const text=fold([r.title,...r.turns.map(t=>t.question),...tags].join('。'))
  const chunks=new Set(text.match(/[\u4e00-\u9fa5]{3,}/g)?.flatMap(w=>grams(w).map((x,i)=>w.slice(i,i+3)).filter(s=>s.length===3&&!/为什么|是什么|怎么|如何|这里|这个|什么|区别|请问/.test(s)))||[])
  return {text,tags,chunks}

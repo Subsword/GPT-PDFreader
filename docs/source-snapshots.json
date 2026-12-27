@@ -153,6 +153,22 @@
         "widget.js",
         "worker.mjs"
       ]
+    },
+    {
+      "tag": "v19.2.1",
+      "source_commit": "e8eeb2629d132b347483fce3170aafe59868fa7b",
+      "method": "Reviewed portable source adaptation; source history and private build products excluded.",
+      "changed_reviewed_source_paths": [
+        "batch.js",
+        "bridge.js",
+        "directory.html",
+        "lookup.js",
+        "organize.html",
+        "organize.js",
+        "tests/knowledge19.mjs",
+        "verify.mjs",
+        "worker.mjs"
+      ]
     }
   ]
 }

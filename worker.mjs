@@ -7,11 +7,11 @@ import {knowledgeTools,knowledge} from './knowledge.mjs'
 const book=BOOK
 const pages=PAGE_TEXT
 const html=WIDGET_HTML
-const uri='ui://widget/probability-reader-v19-2.html'
-const legacy=['ui://widget/probability-reader-v17-1.html','ui://widget/probability-reader-v17.html','ui://widget/probability-reader-v16.html','ui://widget/probability-reader-v15-5.html','ui://widget/probability-reader-v15-1.html','ui://widget/probability-reader-v15.html','ui://widget/probability-reader-v14.html','ui://widget/probability-reader-v13.html','ui://widget/probability-reader-v12.html','ui://widget/probability-reader-v11.html','ui://widget/probability-reader-v10.html','ui://widget/probability-reader-v1.html','ui://widget/probability-reader-v2.html','ui://widget/probability-reader-v3.html','ui://widget/probability-reader-v5.html','ui://widget/probability-reader-v6.html','ui://widget/probability-reader-v8.html','ui://widget/probability-reader-v9.html']
+const uri='ui://widget/probability-reader-v19-2-1.html'
+const legacy=['ui://widget/probability-reader-v19-2.html','ui://widget/probability-reader-v17-1.html','ui://widget/probability-reader-v17.html','ui://widget/probability-reader-v16.html','ui://widget/probability-reader-v15-5.html','ui://widget/probability-reader-v15-1.html','ui://widget/probability-reader-v15.html','ui://widget/probability-reader-v14.html','ui://widget/probability-reader-v13.html','ui://widget/probability-reader-v12.html','ui://widget/probability-reader-v11.html','ui://widget/probability-reader-v10.html','ui://widget/probability-reader-v1.html','ui://widget/probability-reader-v2.html','ui://widget/probability-reader-v3.html','ui://widget/probability-reader-v5.html','ui://widget/probability-reader-v6.html','ui://widget/probability-reader-v8.html','ui://widget/probability-reader-v9.html']
 const resource={uri,name:'probability-reader',title:'PDF阅读器 · 我的书架',mimeType:'text/html;profile=mcp-app'}
 const caps={tools:{},resources:{}}
-const identity={name:'probability-reader',title:'PDF阅读器',version:'19.2.0'}
+const identity={name:'probability-reader',title:'PDF阅读器',version:'19.2.1'}
 const inputSchema={type:'object',properties:{book:{type:'string',description:'书目标识，请先用 list_documents 查询用户书架。'},page:{type:'integer',minimum:1,description:'指定页码。多本书时请同时指定书目标识。'}},additionalProperties:false}
 const annotations={readOnlyHint:true,destructiveHint:false,openWorldHint:false,idempotentHint:true}
 const display={ui:{resourceUri:uri},'openai/outputTemplate':uri,'openai/toolInvocation/invoking':'正在打开笔记','openai/toolInvocation/invoked':'PDF阅读器'}

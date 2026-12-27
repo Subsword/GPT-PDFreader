@@ -66,7 +66,8 @@ for(const [query,want] of expected){
  const hits=idx.find(query,()=>true).sort((x,y)=>y.score-x.score).slice(0,5)
  console.log(query,'V17',old.length,(m-t).toFixed(2),'ms V19',hits.length,(performance.now()-m).toFixed(2),'ms')
  assert.equal(hits[0]?.id,want?.id)
- if(query==='P(A｜B)')assert.equal(hits[0].sequence,11)
+ if(query==='P(A｜B)'){assert.equal(hits[0].sequence,11);assert.equal(hits[0].marks[0],'P(A\\mid B)')}
+ if(query==='x_1')assert.equal(hits[0].marks[0],'x_{1}')
  if(query!=='分母 样本空间')assert(hits.length<=1)
 }
 assert.deepEqual(related(idx,A.id,new Set()).map(t=>t.id),[B.id])
