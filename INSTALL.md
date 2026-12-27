@@ -1,8 +1,8 @@
-# PDF阅读器 V17.0.1 · 安装到自己的 ChatGPT
+# PDF阅读器 V19.2.0 · 安装到自己的 ChatGPT
 
 ## 首次安装
 
-将 `PDFReader-v17.0.1-Sites.zip` 解压至独立目录，使用 Codex 打开包含本文件的目录并执行以下请求。
+将 `PDFReader-v19.2.0-Sites.zip` 解压至独立目录，使用 Codex 打开包含本文件的目录并执行以下请求。
 
 > 按 INSTALL.md 的流程，使用我的 ChatGPT Sites 创建并发布一个仅我可用的 PDF阅读器插件。保留空书架、PDF 上传、圈选提问、收藏、手写与独立笔记 PDF。完成后显示安装入口，检查书架能否打开。不要覆盖已有站点，不要上传我的其他文件。
 
@@ -36,8 +36,8 @@
 
 ### 3. 构建、发布与验收
 
-- 通过官方 Sites 源码工作流在新项目根目录执行 `node build.mjs` 和 `node check.mjs`，将归档输出到项目目录之外。使用工作流返回的匹配项目 ID、提交和归档发布私人版本。保留 `drizzle/` 的全部 SQL 及元数据（本版最后一项为 0004_organize_jobs.sql），Sites 发布时应用迁移。不要手工清库或在请求中建表。
-- 检查部署成功并已启用 MCP。数据库应包含 notes、turns、categories、library、shelf_trash，以及 topics、organize_jobs、organize_items。检查插件发现、安装或连接卡片和 `open_probability_reader` 入口。用只读 `list_documents` 核对首次部署时书架为空且 offline 为 false。只在新插件上验证，不写入示例收藏。
+- 通过官方 Sites 源码工作流在新项目根目录执行 `node build.mjs` 和 `node check.mjs`，将归档输出到项目目录之外。使用工作流返回的匹配项目 ID、提交和归档发布私人版本。保留 `drizzle/` 的全部 SQL 及元数据（本版最后一项为 0007_edit_receipts.sql），Sites 发布时应用迁移。不要手工清库或在请求中建表。
+- 检查部署成功并已启用 MCP。数据库应包含 notes、turns、categories、library、shelf_trash，以及 topics、organize_jobs、organize_items、reader_prefs、edit_receipts；notes 应有 study 列。检查插件发现、安装或连接卡片和 `open_probability_reader` 入口。用只读 `list_documents` 核对首次部署时书架为空且 offline 为 false。只在新插件上验证，不写入示例收藏。
 - 如果没有出现卡片，按 Sites 技能获取新站点的插件 ID 并提供安装入口。需要本人安装、连接或审批时明确说明下一步。不要把站点网页地址当成插件安装链接。
 - 已经用过的实例升级时，先确认要更新的项目，按现有站点流程取得源码，保留身份、访问权限、绑定和已应用迁移。不要照首次安装流程创建第二份，也不要要求清空已有书架。
 

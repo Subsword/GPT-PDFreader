@@ -41,3 +41,47 @@ body[data-mode=fullscreen] #globalKB>.kbNav{padding-right:70px}
 #jobDraft div{color:var(--teal)}
 #jobDraft small,#newJob small{font-size:14px;white-space:normal}
 #jobMessage:empty{display:none}
+
+.kbResults{background:white}
+#kbList button{margin:0;border:0;border-radius:0;border-bottom:1px solid var(--line);padding:15px 6px}
+#kbList button:hover{background:var(--wash)}
+#kbList small,#kbList span{white-space:nowrap;text-overflow:ellipsis;overflow:hidden;max-width:100%}
+#kbTree>div{display:flex;align-items:center}
+#kbTree button+button{width:38px;justify-content:center;flex:none}
+#kbTree small{display:block;margin:20px 8px 6px}
+#kbSort,#globalKB select{background:white;color:var(--blue);border:0;max-width:100%;padding:8px}
+#kbMenu{position:relative}
+#kbMenu summary,summary{cursor:pointer;padding:10px;color:var(--blue)}
+#kbMenu summary{list-style:none;font-size:20px}
+#kbMenu .menuItems{position:absolute;right:0;z-index:4;background:white;padding:8px;box-shadow:0 4px 20px #11224422;border-radius:10px;display:grid;min-width:120px}
+
+#rules textarea{padding:10px;border-radius:8px;border:1px solid var(--line);resize:vertical;line-height:1.6}
+#ruleResult{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--teal);font-size:14px}
+
+#studyTabs{margin-top:10px}
+#studyTabs [aria-pressed=true]{background:var(--wash);font-weight:700}
+#studyView{line-height:1.65;overflow:auto}
+#studyView p{margin:8px 0}
+#studyView strong{color:var(--teal)}
+#jobDraft div{white-space:pre-wrap}
+
+#kbSearch{width:auto;flex:1;min-width:80px}
+#filters select{flex:1;min-width:80px;text-overflow:ellipsis}
+#kbList mark{background:#ffedac;color:inherit}
+
+#related>div{display:flex;border-top:1px solid var(--line);padding:6px 0}
+#related button:first-child{display:grid;flex:1;min-width:0;text-align:left;justify-content:start;gap:4px;white-space:normal}
+#related small{white-space:normal}
+
+#kbList [aria-pressed]{padding-left:34px;position:relative}
+#kbList [aria-pressed]::before{content:'○';position:absolute;left:8px;color:var(--blue)}
+#kbList [aria-pressed=true]{background:var(--wash)}
+#kbList [aria-pressed=true]::before{content:'✓'}
+#kbTree .grip{touch-action:none;cursor:grab}
+#kbTree .dragging{background:var(--wash)}
+#kbTree button:first-child{min-width:0}
+#selection{position:sticky;top:0;z-index:1;background:white;padding:6px}
+#batchBox select,#batchBox input{margin:6px 0}
+#batchOutput{overflow:auto;max-height:45dvh;overflow-wrap:anywhere}
+#batchOutput textarea{border:1px solid var(--line);padding:10px;user-select:text}
+#batchOutput a{color:var(--blue)}
