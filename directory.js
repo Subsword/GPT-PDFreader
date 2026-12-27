@@ -318,5 +318,5 @@ export function directoryUI({$,button,el,tool,openNote,restore,notice,answerView
    }catch{}
  }
  back.onclick=()=>{if(trail.length)openNote(trail.pop())}
- return {links,settings:()=>settings,savePref,show,display,changed,options,load,get,visible:()=>!global.hidden,hide(){global.hidden=true}}
+ return {links,settings:()=>settings,savePref,show,display,changed,reconcile,options,load,get,visible:()=>!global.hidden,hide(){global.hidden=true}}
 }

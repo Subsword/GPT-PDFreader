@@ -35,6 +35,13 @@ body[data-mode=fullscreen] #globalKB>.kbNav{padding-right:70px}
 #jobBody{overflow:auto;overscroll-behavior:contain;min-height:0}
 #jobActions{display:flex;gap:2px 16px;flex-wrap:wrap;margin:12px 0}
 #jobActions label{margin:3px 0}
+#newJob .approvalRow{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 0;border-block:1px solid var(--line);cursor:pointer;font-weight:600}
+#autoHint{display:block;font-weight:400;color:#566780;margin-top:4px;line-height:1.45}
+#newJob #jobAuto{appearance:none;-webkit-appearance:none;position:relative;width:44px;height:26px;cursor:pointer;border:0;border-radius:20px;background:#a6b2c4;margin:4px;flex:none}
+#jobAuto:before{content:"";position:absolute;inset:3px auto auto 3px;width:20px;height:20px;background:white;border-radius:50%;box-shadow:0 1px 2px #28344833}
+#newJob #jobAuto:checked{background:var(--blue)}
+#jobAuto:checked:before{transform:translateX(18px)}
+#jobAuto:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
 #jobSummary,#jobEstimate{margin:12px 0;border-radius:10px;background:var(--wash);padding:10px 14px;color:#244679}
 #jobDraft section{border-top:1px solid var(--line);padding:12px 0;overflow-wrap:anywhere}
 #jobDraft label{font-weight:bold}

@@ -7,11 +7,11 @@ import {knowledgeTools,knowledge} from './knowledge.mjs'
 const book=BOOK
 const pages=PAGE_TEXT
 const html=WIDGET_HTML
-const uri='ui://widget/probability-reader-v19-6.html'
-const legacy=['ui://widget/probability-reader-v19-2-2.html','ui://widget/probability-reader-v19-2-1.html','ui://widget/probability-reader-v19-2.html','ui://widget/probability-reader-v17-1.html','ui://widget/probability-reader-v17.html','ui://widget/probability-reader-v16.html','ui://widget/probability-reader-v15-5.html','ui://widget/probability-reader-v15-1.html','ui://widget/probability-reader-v15.html','ui://widget/probability-reader-v14.html','ui://widget/probability-reader-v13.html','ui://widget/probability-reader-v12.html','ui://widget/probability-reader-v11.html','ui://widget/probability-reader-v10.html','ui://widget/probability-reader-v1.html','ui://widget/probability-reader-v2.html','ui://widget/probability-reader-v3.html','ui://widget/probability-reader-v5.html','ui://widget/probability-reader-v6.html','ui://widget/probability-reader-v8.html','ui://widget/probability-reader-v9.html']
+const uri='ui://widget/probability-reader-v19-6-1-r3.html'
+const legacy=['ui://widget/probability-reader-v19-6-1-r2.html','ui://widget/probability-reader-v19-6-1-r1.html','ui://widget/probability-reader-v19-6-1.html','ui://widget/probability-reader-v19-6.html','ui://widget/probability-reader-v19-2-2.html','ui://widget/probability-reader-v19-2-1.html','ui://widget/probability-reader-v19-2.html','ui://widget/probability-reader-v17-1.html','ui://widget/probability-reader-v17.html','ui://widget/probability-reader-v16.html','ui://widget/probability-reader-v15-5.html','ui://widget/probability-reader-v15-1.html','ui://widget/probability-reader-v15.html','ui://widget/probability-reader-v14.html','ui://widget/probability-reader-v13.html','ui://widget/probability-reader-v12.html','ui://widget/probability-reader-v11.html','ui://widget/probability-reader-v10.html','ui://widget/probability-reader-v1.html','ui://widget/probability-reader-v2.html','ui://widget/probability-reader-v3.html','ui://widget/probability-reader-v5.html','ui://widget/probability-reader-v6.html','ui://widget/probability-reader-v8.html','ui://widget/probability-reader-v9.html']
 const resource={uri,name:'probability-reader',title:'PDF阅读器 · 我的书架',mimeType:'text/html;profile=mcp-app'}
 const caps={tools:{},resources:{}}
-const identity={name:'probability-reader',title:'PDF阅读器',version:'19.6.0'}
+const identity={name:'probability-reader',title:'PDF阅读器',version:'19.6.1+rev3'}
 const inputSchema={type:'object',properties:{book:{type:'string',description:'书目标识，请先用 list_documents 查询用户书架。'},page:{type:'integer',minimum:1,description:'指定页码。多本书时请同时指定书目标识。'}},additionalProperties:false}
 const annotations={readOnlyHint:true,destructiveHint:false,openWorldHint:false,idempotentHint:true}
 const display={ui:{resourceUri:uri},'openai/outputTemplate':uri,'openai/toolInvocation/invoking':'正在打开笔记','openai/toolInvocation/invoked':'PDF阅读器'}
@@ -22,14 +22,14 @@ const tools=[
 ]
 const json=(obj,status=200)=>Response.json(obj,{status,headers:{'Cache-Control':'private, no-store'}})
 const fail=message=>({isError:true,content:[{type:'text',text:message}]})
-async function call(params,env,url,owner){
+async function call(params,env,url,owner,execution){
  const args=params.arguments??{},name=params.name
  if(inkTools.some(t=>t.name===name))return inkCall(name,args,env,owner,url)
  if(libraryTools.some(t=>t.name===name))return libraryCall(name,args,env,owner,url)
  const shelf=(name==='get_organize_status'&&args.pulse===true||name==='read_directory'&&args.stampOnly===true)?{items:[]}:await catalog(env,owner)
  if(organizeTools.some(t=>t.name===name)){
    try{
-     const data=await organize(name,args,env.DB,owner,shelf.items)
+     const data=await organize(name,args,env.DB,owner,shelf.items,execution)
      return {structuredContent:data,content:[{type:'text',text:JSON.stringify(data)}]}
    }catch(e){return fail(e.message)}
  }
@@ -66,7 +66,7 @@ async function call(params,env,url,owner){
      content:[{type:'text',text:ref+(reading?'\\n'+(selected.key==='prob1'?pages[page-1]:preview.spans.map(s=>s[4]).join(' ')):'使用上方的翻页、缩放和圈选工具。')}]}
  }catch{return fail('读取笔记失败，请重新加载本页。')}
 }
-export default {async fetch(req,env){
+export default {async fetch(req,env,execution){
  const url=new URL(req.url)
  if(url.pathname!=='/mcp'){
    if(['GET','HEAD'].includes(req.method)){
@@ -112,7 +112,7 @@ export default {async fetch(req,env){
  case 'notifications/initialized':case 'notifications/cancelled':return new Response(null,{status:202})
  case 'ping':return out({})
  case 'tools/list':return cached({tools:[...tools,...knowledgeTools,...libraryTools,...inkTools,...directoryTools,...organizeTools,...bulkTools]})
- case 'tools/call':return out(await call(params,env,url,req.headers.get('oai-authenticated-user-id')))
+ case 'tools/call':return out(await call(params,env,url,req.headers.get('oai-authenticated-user-id'),execution))
  case 'resources/list':return cached({resources:[resource]})
  case 'resources/templates/list':return cached({resourceTemplates:[]})
  case 'resources/read':{
