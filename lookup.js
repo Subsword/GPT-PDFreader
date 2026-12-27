@@ -80,7 +80,8 @@ export class Lookup{
      const offsets=[]
      fold(f.text,offsets)
      const start=offsets[index]?.[0]??0,end=offsets[index+word.length-1]?.[1]??f.text.length
-     return {...r,score:map.size*100+hits.reduce((s,h)=>s+h.points,0),page:t.page,sequence:t.sequence,
+     const formula=mathHit(f.text,start,end)
+     return {...r,match:f.kind,formula,score:map.size*100+hits.reduce((s,h)=>s+h.points,0),page:t.page,sequence:t.sequence,
        snippet:f.kind+' · '+f.text.slice(Math.max(0,start-20),Math.max(end,start+85)),marks:[f.text.slice(start,end),...hits.map(h=>h.word)]}
    })
  }
@@ -126,4 +127,16 @@ export function related(idx,id,hidden){
    hits.push({other,score})
  }
  return hits.sort((x,y)=>y.score-x.score).slice(0,6).map(t=>t.other)
+}
+
+// Take the complete delimited expression, never a clipped LaTeX command.
+export function mathHit(text,start,end){
+ const pattern=/\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]|\\\((.+?)\\\)|\$([^\n$]+?)\$/g
+ for(const m of text.matchAll(pattern)){
+   if(m.index>end)break
+   if(m.index<=start&&m.index+m[0].length>=end&&m[0].length<=1200)
+     return m[1]||m[2]||m[3]||m[4]
+ }
+ const raw=text.slice(start,end)
+ if(raw.length<=256&&/^[\x20-\x7e]+$/.test(raw)&&/\\[a-z]+|[_^=]|\w+\(.+\)/.test(raw))return raw
 }

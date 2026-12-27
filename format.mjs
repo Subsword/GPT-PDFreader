@@ -30,3 +30,8 @@ export function format(answer){
  }catch{}
  return '<pre>'+escape(answer)+'</pre>'
 }
+
+export function formulaPreview(tex){
+ try{return katex.renderToString(tex,{displayMode:false,output:'mathml',trust:false,strict:'error',throwOnError:true,maxExpand:100,maxSize:10})}
+ catch{return null}
+}

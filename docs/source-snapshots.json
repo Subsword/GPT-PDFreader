@@ -184,6 +184,28 @@
         "widget.js",
         "worker.mjs"
       ]
+    },
+    {
+      "tag": "v19.6.0",
+      "source_commit": "5e35194c84b45f6761b83ca668a2ee911714abb6",
+      "method": "Reviewed portable source adaptation; source history and private build products excluded.",
+      "changed_reviewed_source_paths": [
+        "batch.js",
+        "bridge.js",
+        "directory.css",
+        "directory.js",
+        "directory.mjs",
+        "format.mjs",
+        "knowledge.mjs",
+        "lookup.js",
+        "organize.html",
+        "organize.js",
+        "organize.mjs",
+        "study.js",
+        "widget.html",
+        "widget.js",
+        "worker.mjs"
+      ]
     }
   ]
 }

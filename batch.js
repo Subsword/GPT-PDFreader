@@ -31,7 +31,7 @@ export function batchUI({$,el,button,tool,options,show,revision}){
  $('batch').onclick=()=>mode(true)
  $('finish').onclick=()=>mode(false)
  $('selectPage').onclick=()=>{
-   for(const b of $('kbList').children)if(selected.size<150)selected.set(b.dataset.id,Number(b.dataset.version))
+   for(const b of $('kbList').children)if(!selected.has(b.dataset.id)&&selected.size<150)selected.set(b.dataset.id,Number(b.dataset.version))
    count()
  }
  function reset(){

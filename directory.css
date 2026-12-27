@@ -92,3 +92,19 @@ body[data-mode=fullscreen] #globalKB>.kbNav{padding-right:70px}
 #jobDraft small{display:block;line-height:1.5}
 #jobDraft h3{font-size:15px;margin:12px 0 4px}
 #jobDraft .draftStudy p,#studyView p{overflow:auto}
+
+#kbList .formulaHit{display:block;overflow-x:auto;padding:3px 0;line-height:1.6}
+#kbList .formulaHit mark{display:inline-block;border-radius:4px;padding:3px 6px;background:#fff2c7}
+#reviewBody #thread,#studyView{line-height:1.78;font-size:16px}
+#thread section>div>h1,#thread section>div>h2,#thread section>div>h3{font-size:16px;margin:1.2em 0 .4em;background:none;color:var(--teal);padding:0}
+#thread section>div>p,#thread li{overflow-wrap:anywhere;margin:.55em 0}
+#thread section>div>p:has(math[display=block]),#studyView p:has(math[display=block]){background:#f5f8fc;border-radius:8px;overflow:auto}
+#thread table,#thread pre{display:block;overflow:auto}
+#thread strong,#studyView strong{color:#155974}
+#studyView>div>p:first-child+p{background:var(--wash);border-radius:9px;padding:10px 12px}
+#studyTabs{position:sticky;top:0;background:white;z-index:1;padding-bottom:6px}
+#thread section{scroll-margin-top:48px}
+
+.jobReady::after{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:#e37836;vertical-align:middle;margin-left:4px}
+#organize.jobReady::after{background:#ffe9ae}
+#pinNotice{z-index:25}

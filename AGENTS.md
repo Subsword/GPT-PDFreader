@@ -1,6 +1,6 @@
 # 项目协作说明（AGENTS.md）
 
-1. 开工先读 README.md、docs/release-v19.2.2.md、docs/local-github-sync.md，核对 Git 状态、当前版本、用户目标。每项任务独立分支/worktree，不覆盖用户未提交改动。
+1. 开工先读 README.md、docs/release-v19.6.0.md、docs/local-github-sync.md，核对 Git 状态、当前版本、用户目标。每项任务独立分支/worktree，不覆盖用户未提交改动。
 2. 使用 npm ci、npm run dev、npm test 运行共享源码的独立 Demo；浏览器与同步回归按 README 执行。只用自制合成数据；禁止复制真实 PDF、页图、聊天、收藏、凭据、部署标识或生产数据库到协作库。
 3. Demo 只是模拟宿主，不能声称其通过等同真实 ChatGPT 原生浮窗/固定阅读通过。真实客户端及跨设备验收必须如实标记。知识库已随 V11 引入；docs/phase1.md 是最初设计，不是当前验收记录。
 4. 原生产目录留作发布环境；不直接推其 Git 历史。使用安全同步工具逐版本预演、显式确认、处理冲突。功能开发代理不得部署原 Site、改访问权限、修改生产数据库或强推 main。
