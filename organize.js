@@ -3,7 +3,7 @@ import {studyText} from './study.js'
 const labels={study:'整理笔记',folder:'归类',title:'标题建议',tags:'标签',merge:'同义分类合并',duplicate:'查重'}
 const states={pending:'待整理',applying:'正在应用',done:'已完成',cancelled:'已取消',undoing:'撤销中',undone:'已撤销',selected:'待应用',applied:'已应用',conflict:'冲突',skipped:'已跳过',undo_conflict:'撤销冲突',draft:'待确认'}
 const scopes={new:'增量',all:'全库',subject:'学科',folder:'分类'}
-export function organizer({$,tool,button,el,kb,sendText}){
+export function organizer({$,tool,button,el,kb,sendText,answerView}){
  const dialog=$('organizer'),pick=$('jobPick'),scope=$('jobScope'),target=$('jobTarget'),draft=$('jobDraft'),buttons=$('jobButtons')
  let jobs,version=0,working=false,request,next
  const key=$('ruleKey'),value=$('ruleValue'),temp=$('jobTemporary'),result=$('ruleResult')
@@ -84,7 +84,14 @@ export function organizer({$,tool,button,el,kb,sendText}){
      if(p.title)line('标题',r.title,p.title)
      if(p.tags)line('标签',r.tags.join('、'),p.tags.join('、'))
      if(p.path)line(p.merge?'合并':'归类',r.path,p.path)
-     if(p.study)line('笔记 · 来源 '+p.study.sources.join('、'),studyText(r.study),studyText(p.study))
+     if(p.study){
+       if(r.study?.sources){
+         const old=el('details');old.append(el('summary','原整理笔记'),answerView(r.oldFormatted,studyText(r.study)));section.append(old)
+       }
+       section.append(el('h3',r.study?.sources?'建议更新笔记':'新增整理笔记'))
+       for(const t of r.sources||[])section.append(el('small','第 '+t.round+' 轮 · 第 '+t.page+' 页 · '+t.question))
+       const body=answerView(r.formatted,studyText(p.study));body.className='draftStudy';section.append(body)
+     }
      if(!p.study&&!p.path&&!p.title&&!p.tags&&!p.duplicate)section.append(el('div','保留现有标题、标签和分类'))
      if(p.duplicate)section.append(el('div','疑似重复，保留原答 · '+(p.duplicateTitle||p.duplicate)))
      if(p.evidence)section.append(el('p','第 '+p.evidence.round+' 轮 · 第 '+p.evidence.page+' 页 · '+p.evidence.quote))
@@ -114,6 +121,7 @@ export function organizer({$,tool,button,el,kb,sendText}){
    if(!more){message('');buttons.replaceChildren();draft.replaceChildren();$('jobBody').scrollTop=0}
    $('newJob').hidden=!!job;$('oldJob').hidden=!job
    if(!job)return setup()
+   if(!more){$('jobSummary').textContent='读取进度中…';$('jobMore').hidden=true}
    const r=await call(status,{job,offset:more?next:0})
    const {state,counts:c,config:cfg}=r
    const count=Object.values(c).reduce((a,b)=>a+b,0)
@@ -139,6 +147,8 @@ export function organizer({$,tool,button,el,kb,sendText}){
    if(state==='done'&&c.applied||state==='undoing')action(state==='done'?'撤销本次整理':'继续撤销',()=>commit(job,'undo'))
  }
  async function load(id){
+   buttons.replaceChildren();draft.replaceChildren()
+   $('jobSummary').textContent='读取进度中…';$('jobMore').hidden=true
    await kb.load()
    jobs=await call(status)
    const list=$('prefList');list.replaceChildren()

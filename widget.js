@@ -1157,6 +1157,6 @@ try{ink=inkReader({tool,digest,canWrite(){
  }catch{notice('请在私人站点打开笔记 PDF')}
 }})}catch{notice('手写工具暂不可用，可继续阅读')}
 const kb=directoryUI({$,button,el,tool,openNote,restore,notice})
-organizer({$,tool,button,el,kb,sendText})
+organizer({$,tool,button,el,kb,sendText,answerView})
 drawShelf()
 connect()
