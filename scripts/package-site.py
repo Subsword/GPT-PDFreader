@@ -24,14 +24,14 @@ with tempfile.TemporaryDirectory(prefix="pdf-reader-unbound-") as tmp:
             raise SystemExit("Restricted entry: " + str(rel))
         if p.is_dir():
             continue
-        if p.suffix.lower() not in EXTS and rel.as_posix() not in {".gitignore", ".gitattributes"}:
+        if p.suffix.lower() not in EXTS and rel.as_posix() not in {".gitignore", ".gitattributes", "LICENSE"}:
             raise SystemExit("Unreviewed file type: " + str(rel))
         # Use LF for reproducibility across checkouts, irrespective of Git autocrlf.
         data = p.read_text("utf-8").encode("utf-8")
         if bytes([0]) in data or BAD.search(data):
             raise SystemExit("Unexpected binary/private material: " + str(rel))
         entries[rel.as_posix()] = data
-    for required in ["INSTALL.md", "package.json", "package-lock.json", "worker.mjs", "ink-store.mjs", "batch.js", "bulk.mjs", "lookup.js", "rules.js", "study.js", "bootstrap.js", "directory.js", "directory.mjs", "directory.css", "directory.html", "organize.html", "organize.js", "organize.mjs", "ink-pdf.mjs", "hosting.template.json", "drizzle/meta/_journal.json"]:
+    for required in ["LICENSE", "INSTALL.md", "package.json", "package-lock.json", "worker.mjs", "ink-store.mjs", "batch.js", "bulk.mjs", "lookup.js", "rules.js", "study.js", "bootstrap.js", "directory.js", "directory.mjs", "directory.css", "directory.html", "organize.html", "organize.js", "organize.mjs", "ink-pdf.mjs", "hosting.template.json", "drizzle/meta/_journal.json"]:
         if required not in entries:
             raise SystemExit("Missing file: " + required)
     if json.loads(entries["hosting.template.json"]) != {"d1":"DB","r2":"BUCKET","capabilities":["mcp"]}:

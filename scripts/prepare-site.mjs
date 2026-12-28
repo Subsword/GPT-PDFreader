@@ -15,7 +15,7 @@ function include(source,target=source){
  if(/\0|appgprj_[a-z0-9]+|\.chatgpt\.site\b|github_pat_|-----BEGIN .*PRIVATE KEY|[A-Za-z]:[\\/]Users[\\/]/i.test(s))throw Error('Check private material in '+source)
  files.set(target,s)
 }
-for(const name of ['INSTALL.md','worker.mjs','knowledge.mjs','format.mjs','source.js','library.mjs',
+for(const name of ['INSTALL.md','LICENSE','worker.mjs','knowledge.mjs','format.mjs','source.js','library.mjs',
  'batch.js','bulk.mjs','lookup.js','rules.js','study.js',
  'bootstrap.js','directory.js','directory.mjs','directory.css','directory.html','organize.html','organize.js','organize.mjs',
  'ink-geometry.js','ink-pdf.mjs','ink-store.mjs','ink-sync.js','ink.css','ink.html','ink.js',
