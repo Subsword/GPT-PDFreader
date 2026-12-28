@@ -93,10 +93,7 @@ aside button,#review button{min-height:34px;color:var(--blue);padding:0 7px;font
 #recent img{width:52px;height:38px;object-fit:contain;border-radius:6px;background:white}
 .question,.entry,.group{display:flex;align-items:center;gap:8px;text-align:left}
 .question span{font-size:14px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-#recent footer{margin:4px 0 0;gap:4px;flex-wrap:wrap;justify-content:flex-end}
-#recent footer button{padding:0 7px}#recent footer button:first-child{margin-right:auto}
-#recent .withFollow{color:var(--blue);background:var(--wash)}
-#recent .question div{min-width:0;overflow-wrap:anywhere}#recent .question small{display:block;font-size:12px}
+#recent footer{margin:0;gap:5px}#recent footer small{margin-right:auto}
 #notes summary{cursor:pointer;font-size:14px;font-weight:600;padding:10px 2px;color:#314763}
 #notes details{border-bottom:1px solid var(--line);padding-bottom:4px}
 #notes .entry{justify-content:space-between;color:#1c334d;font-weight:450;width:100%;white-space:normal;min-height:43px}
@@ -232,26 +229,3 @@ header #bookName span{display:block;max-width:26vw;overflow:hidden;white-space:n
 #firstUse h2{font-size:20px;margin:15px 0 6px}
 #firstUse p{color:#52637c;max-width:32em;margin-bottom:20px}
 #firstCategory{min-height:44px;padding:0 20px}
-
-/* Compact phone reader toolbar. Page and zoom gestures remain enabled. */
-body.phone>header>nav,body.phone>header>#zoom{display:none}
-body.phone:not([data-mode=pip])>header{
- flex-wrap:nowrap;gap:0;justify-content:space-between;padding:3px 5px;
- padding-left:max(5px,env(safe-area-inset-left));padding-right:max(5px,env(safe-area-inset-right))
-}
-body.phone[data-mode=fullscreen]>header{padding-right:max(64px,env(safe-area-inset-right))}
-body.phone:not([data-mode=pip])>header #book{flex:0 0 auto;margin:0;gap:0}
-body.phone>header :is(#home,#upCategory,#bookName,#toggle,#select,#pin){
- padding:0 5px;font-size:13px;min-height:40px;min-width:36px
-}
-body.phone>header #bookName{justify-content:center;gap:0;min-width:32px}
-body.phone>header #bookName span{position:absolute;width:1px;height:1px;clip-path:inset(50%)}
-body.phone>header #toggle span,body.phone>header #select i{display:none}
-body.phone>header #toggle i{display:flex}
-@media(max-width:345px){
- body.phone>header :is(#home,#upCategory,#bookName,#toggle,#select,#pin){min-width:29px;padding:0 3px}
-}
-@media(max-width:310px){
- body.phone>header #select span{position:absolute;width:1px;height:1px;clip-path:inset(50%)}
- body.phone>header #select i{display:flex}
-}

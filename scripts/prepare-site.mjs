@@ -19,7 +19,7 @@ for(const name of ['INSTALL.md','LICENSE','worker.mjs','knowledge.mjs','format.m
  'batch.js','bulk.mjs','lookup.js','rules.js','study.js',
  'bootstrap.js','directory.js','directory.mjs','directory.css','directory.html','organize.html','organize.js','organize.mjs',
  'ink-geometry.js','ink-pdf.mjs','ink-store.mjs','ink-sync.js','ink.css','ink.html','ink.js',
- 'recent-save.js','pdf-import.js','bridge.js','widget.js','widget.html','widget.css','scripts/reader-icons.mjs','tests/database.mjs','db/schema.ts'])include(name)
+ 'pdf-import.js','bridge.js','widget.js','widget.html','widget.css','scripts/reader-icons.mjs','tests/database.mjs','db/schema.ts'])include(name)
 for(const name of ['build.mjs','package.json','package-lock.json','configure.mjs','hosting.template.json','check.mjs'])include('deploy/'+name,name)
 include('drizzle/meta/_journal.json')
 for(const {tag} of JSON.parse(files.get('drizzle/meta/_journal.json')).entries){

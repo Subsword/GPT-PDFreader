@@ -129,13 +129,6 @@ export async function knowledge(name,a,db,owner,catalog){
    if(a.id){
      const row=await find(a.id);must(row&&row.book===source.book,missing)
      must(row.version===a.version,conflict)
-     const stored=await all('SELECT question,answer,page FROM turns WHERE owner=? AND note=?',note)
-     const seen=new Set(stored.map(t=>JSON.stringify([t.page,t.question,t.answer])))
-     for(const t of turns){
-       const key=JSON.stringify([t.source.page,t.question,t.answer])
-       must(!seen.has(key),'有重复问答，本次未写入。请核对已存轮次，只提交新的追问和回答。')
-       seen.add(key)
-     }
      version=a.version+1
      batch.push(db.prepare('UPDATE notes SET updated=?,mutation=?,version=version+1 WHERE owner=? AND id=? AND version=? AND deleted IS NULL').bind(now,mutation,owner,note,a.version))
    }else{

@@ -1,4 +1,3 @@
-import {savePlan,reconcile} from './recent-save.js'
 import {studyText} from './study.js'
 import {organizer} from './organize.js'
 import {directoryUI} from './directory.js'
@@ -16,17 +15,6 @@ let doc=BOOK
 const books=BOOKS,positions=new Map()
 let documents=books,categories=[...new Set(books.map(d=>d.subject))],category='',shelfVersion=0,opened=false
 const narrow=matchMedia('(max-width:759px),(orientation:portrait) and (max-width:1024px)')
-// The host can give a desktop or tablet a very narrow iframe. Use the
-// device's short screen edge, independent of iframe size and orientation.
-function phoneToolbar(){
- const ua=navigator.userAgent,short=Math.min(screen.width,screen.height)
- const phone=/iPhone|iPod/i.test(ua)||(
-   short>0&&short<600&&!/iPad|Tablet|Macintosh|Windows NT/i.test(ua)&&
-   (navigator.userAgentData?.mobile||/Android|HarmonyOS|Mobile/i.test(ua)))
- document.body.classList.toggle('phone',!!phone)
-}
-phoneToolbar()
-window.addEventListener('resize',phoneToolbar)
 const standalone=location.origin===SITE||(window===parent&&!window.openai&&!location.hostname.endsWith('oaiusercontent.com'))
 const cache=new Map(),inflight=new Map()
 let prefetchTimer,trashEntries=[],shelfAction,deleting=false
@@ -587,65 +575,50 @@ function drawRecent(){
  for(const r of items){
    const row=el('section'),line=el('div',null,'question'),img=el('img'),actions=el('footer')
    img.src=r.image;img.alt='第 '+r.page+' 页选区'
-   const caption=el('div')
-   caption.append(el('span',r.question),el('small','P'+r.page+' · '+r.state))
-   line.append(img,caption)
+   line.append(img,el('span',r.question))
    const ignore=button('忽略',()=>{recent=recent.filter(i=>i!==r);drawRecent()})
-   const save=button(r.note?'回顾':r.manual==='single'?'在对话中发送':'存为知识点',()=>r.note?openNote(r.note):saveRecent(r,false))
-   const follow=button(r.manual==='thread'?'在对话中发送追问收藏':r.note?'补存追问':'含追问收藏',()=>saveRecent(r,true))
-   follow.className='withFollow'
-   follow.disabled=!!r.sending
-   save.disabled=!r.note&&!!r.sending
-   actions.append(ignore,save,follow)
+   const save=button(r.note?'回顾':r.manual?'在对话中发送':r.state==='尚未确认'?'查询并重试':'存为知识点',()=>r.note?openNote(r.note):saveRecent(r))
+   save.disabled=r.state==='等待保存'
+   actions.append(el('small','P'+r.page+' · '+r.state),ignore,save)
    row.append(line,actions)
    if(r.reason)row.append(el('small',r.reason))
    box.append(row)
  }
 }
 async function checkRecent(r){
- await reconcile(r,tool)
- return !!r.note&&!r.pending
+ const turn=r.check=(r.check||0)+1
+ const {items}=(await tool('list_knowledge',{question_id:r.id})).structuredContent
+ const note=items[0]
+ if(r.check!==turn&&!note)return !!r.note
+ r.note=note
+ if(note){r.state='已保存 · '+note.topic;r.reason='';r.manual=false}
+ else if(r.state.startsWith('已保存'))r.state='未收藏'
+ return !!note
 }
-async function saveRecent(r,include){
- if(r.sending)return
- r.sending=true;r.reason='';drawRecent()
+async function saveRecent(r){
+ if(r.state==='等待保存')return
+ r.state='等待保存';r.reason='';drawRecent()
  try{
-   const previous=r.pending
-   await checkRecent(r)
-   if(!recent.includes(r)||previous&&!r.pending||r.note&&!include)return
-   if(r.pending){
+   if(!await checkRecent(r)&&recent.includes(r)){
      if(Date.now()-(r.lastPost||0)<60000){
        r.state='尚未确认';r.reason='等待收藏回执，暂不重复发送。';drawRecent();return
      }
-   }
-   let plan
-   try{
-     plan=r.pending?.include===include?r.pending:savePlan(r,include,documents)
-     const action=include?'thread':'single'
-     if(!canStay()&&r.manual!==action){
-       r.manual=action;r.state='未发送';r.reason='当前客户端需手动发送，请再次点击确认。';return
+     if(!canStay()&&!r.manual){
+       r.manual=true;r.state='未发送';r.reason='当前端不支持关闭自动滚动，可手动发送。';drawRecent();return
      }
-   }catch(e){r.state='未发送';r.reason=e.message;return}
-   if(!recent.includes(r)||previous!==r.pending||!plan.append&&r.note)return
-   r.pending=plan;r.lastPost=Date.now()
-   r.state=plan.append?'等待补存':'等待保存';drawRecent()
-   const manual=!!r.manual;r.manual=null
-   await sendTask(plan.text,manual)
-   for(const ms of [1800,3500,6500,11000,16000]){
-     await new Promise(resolve=>setTimeout(resolve,ms))
-     if(!recent.includes(r)||!r.pending)break
-     if(document.hidden||navigator.onLine===false)continue
-     if(await checkRecent(r))break
+     const manual=r.manual;r.manual=false;r.lastPost=Date.now()
+     await sendTask((r.parent?'请将本条追问追加至知识点 '+r.parent+'，先查询当前版本。':'')+'请调用 save_knowledge 收藏第 '+r.page+' 页这条已有解答。提问标识 '+r.id+'\n原问题：'+r.question+'\n仅保存这一问及对应的已有回答，不包含其他追问。无法确定原答或还未答完时请先询问，不要重新生成。成功仅回复已收藏。',manual)
+     for(const ms of [1800,3500,6500,11000,16000]){
+       await new Promise(resolve=>setTimeout(resolve,ms))
+       if(!recent.includes(r)||r.note)break
+       if(document.hidden||navigator.onLine===false)continue
+       if(await checkRecent(r))break
+     }
    }
- }catch(e){
-   if(e.unsent){r.lastPost=0;r.pending=null;r.state='未发送';r.reason=e.message;return}
-   r.reason='先刷新核对保存结果，再重试。'
- }finally{
-   r.sending=false
-   if(r.pending){r.state='尚未确认';r.reason||='请查看对话，确认有新回答后刷新。'}
-   drawRecent()
-   if(r.note&&!r.pending)refresh(false,false)
- }
+ }catch{r.reason='先刷新核对保存结果，再重试。'}
+ if(!r.note){r.state='尚未确认';r.reason||='请查看对话，确认回答已完成，再刷新。'}
+ drawRecent()
+ if(r.note)refresh(false,false)
 }
 async function refresh(more=false,check=true){
  if(document.body.classList.contains('onShelf'))return
@@ -704,7 +677,7 @@ function reconnect(){
  if(document.hidden||navigator.onLine===false)return
  if(ready){refresh();prefetch(version)}
  else if(document.body.classList.contains('onShelf')&&!kb.visible())syncShelf()
- for(const r of recent.filter(r=>r.pending&&(!ready||r.book!==doc.key)))
+ for(const r of recent.filter(r=>!r.note&&['等待保存','尚未确认'].includes(r.state)&&(!ready||r.book!==doc.key)))
    checkRecent(r).then(drawRecent).catch(()=>{})
 }
 document.addEventListener('visibilitychange',reconnect)

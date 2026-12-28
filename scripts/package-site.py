@@ -31,7 +31,7 @@ with tempfile.TemporaryDirectory(prefix="pdf-reader-unbound-") as tmp:
         if bytes([0]) in data or BAD.search(data):
             raise SystemExit("Unexpected binary/private material: " + str(rel))
         entries[rel.as_posix()] = data
-    for required in ["LICENSE", "INSTALL.md", "package.json", "package-lock.json", "recent-save.js", "worker.mjs", "ink-store.mjs", "batch.js", "bulk.mjs", "lookup.js", "rules.js", "study.js", "bootstrap.js", "directory.js", "directory.mjs", "directory.css", "directory.html", "organize.html", "organize.js", "organize.mjs", "ink-pdf.mjs", "hosting.template.json", "drizzle/meta/_journal.json"]:
+    for required in ["LICENSE", "INSTALL.md", "package.json", "package-lock.json", "worker.mjs", "ink-store.mjs", "batch.js", "bulk.mjs", "lookup.js", "rules.js", "study.js", "bootstrap.js", "directory.js", "directory.mjs", "directory.css", "directory.html", "organize.html", "organize.js", "organize.mjs", "ink-pdf.mjs", "hosting.template.json", "drizzle/meta/_journal.json"]:
         if required not in entries:
             raise SystemExit("Missing file: " + required)
     if json.loads(entries["hosting.template.json"]) != {"d1":"DB","r2":"BUCKET","capabilities":["mcp"]}:
