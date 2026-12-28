@@ -6,6 +6,10 @@
 
 ## 宣传片画面
 
+**GPT-PDFreader 开源宣传片 · 2 分 30 秒**
+
+https://github.com/user-attachments/assets/206bc057-8454-4c97-a139-c5ce8f0ed462
+
 ![GPT-PDFreader v2.0.0：下一道题，直接圈起来问。](docs/media/promo/trailer-cover.webp)
 
 以下 21 张功能截图直接截自 v2.0.0 宣传片（2 分 30 秒），按使用流程分组；当前版的新变化见下方 v2.1.0 说明。点开相应功能组查看完整画面。
