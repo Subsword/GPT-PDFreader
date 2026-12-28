@@ -10,7 +10,8 @@ export function resolveSource(catalog,id){
  const book=catalog.find(d=>d.key===key&&d.edition===edition&&d.fingerprint.startsWith(hash))
  const [page,x,y,right,bottom]=values.map(Number)
  if(!book||page<1||page>book.pages||x>=right||y>=bottom||right>10000||bottom>10000)return
- const chapter=book.toc.filter(t=>t[1]<=page).at(-1)?.[0]||'待整理'
+ // The public shelf returns book summaries without a table of contents.
+ const chapter=(book.toc??[]).filter(t=>t[1]<=page).at(-1)?.[0]||'待整理'
  return {book:key,edition,fingerprint:book.fingerprint,subject:book.subject,title:book.title,chapter,page,
     rect:{x:x/10000,y:y/10000,w:(right-x)/10000,h:(bottom-y)/10000}}
 }
