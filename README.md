@@ -6,20 +6,116 @@
 
 ## 宣传片画面
 
-读题时，直接圈出「为什么分母是 P(B)？」；复习时，从收藏回到当时圈选的原文。以下画面截自 v2.0.0 宣传片（2 分 30 秒）。
+![GPT-PDFreader v2.0.0：下一道题，直接圈起来问。](docs/media/promo/trailer-cover.webp)
 
-![00:49 · 在原文中圈出条件概率公式，问为什么分母是 P(B)](docs/media/promo/selection-question.webp)
+以下 21 张功能截图直接截自 v2.0.0 宣传片（2 分 30 秒），按使用流程分组；当前版的新变化见下方 v2.1.0 说明。点开相应功能组查看完整画面。
 
 <details>
-<summary>查看更多画面：手写批注与知识点回顾</summary>
+<summary><strong>书架、阅读与批注（6 张）</strong></summary>
 
-**00:37 · 手写批注**　直接在骰子例题旁写下计算结果。
+**00:13 · 新建书架分类**
 
-![在 PDF 题目旁手写 1/2](docs/media/promo/handwritten-notes.webp)
+![新建书架分类](docs/media/promo/course-bookshelf.webp)
 
-**01:33 · 回顾收藏**　打开知识点，对照当时圈出的题目与已保存的解答。
+**00:18 · 导入 PDF**
 
-![同一条收藏中展示原题选区和已存解答](docs/media/promo/saved-knowledge.webp)
+![导入 PDF](docs/media/promo/import-pdf.webp)
+
+**00:25 · 三端共享书架**
+
+![三端共享书架](docs/media/promo/sync-bookshelf.webp)
+
+**00:35 · 手写批注**
+
+![手写批注](docs/media/promo/handwritten-notes.webp)
+
+**00:39 · 原件与笔记副本**
+
+![原件与笔记副本](docs/media/promo/notes-copy.webp)
+
+**00:41 · 原版 PDF 阅读**
+
+![原版 PDF 阅读](docs/media/promo/pdf-reading.webp)
+
+</details>
+
+<details>
+<summary><strong>圈选提问与连续追问（4 张）</strong></summary>
+
+**00:45 · 圈划原文选区**
+
+![圈划原文选区](docs/media/promo/circle-selection.webp)
+
+**00:49 · 发送带选区和页码的问题**
+
+![发送带选区和页码的问题](docs/media/promo/selection-question.webp)
+
+**00:53 · 上滑查看原生回答**
+
+![上滑查看原生回答](docs/media/promo/swipe-answer.webp)
+
+**00:56 · 在当前对话追问**
+
+![在当前对话追问](docs/media/promo/follow-up-question.webp)
+
+</details>
+
+<details>
+<summary><strong>知识库与分类复习（5 张）</strong></summary>
+
+**01:05 · 按需收藏问答**
+
+![按需收藏问答](docs/media/promo/knowledge-collection.webp)
+
+**01:15 · 定位原文**
+
+![定位原文](docs/media/promo/source-location.webp)
+
+**01:24 · 公式搜索**
+
+![公式搜索](docs/media/promo/formula-search.webp)
+
+**01:31 · 多级分类复习**
+
+![多级分类复习](docs/media/promo/category-review.webp)
+
+**01:33 · 回顾已存原文、公式与解答**
+
+![回顾已存原文、公式与解答](docs/media/promo/saved-knowledge.webp)
+
+</details>
+
+<details>
+<summary><strong>智能整理与导出（4 张）</strong></summary>
+
+**01:43 · 填写整理要求**
+
+![填写整理要求](docs/media/promo/organization-instructions.webp)
+
+**01:45 · 预览并选择建议**
+
+![预览并选择建议](docs/media/promo/organization-preview.webp)
+
+**01:53 · 可选自动应用整理建议**
+
+![可选自动应用整理建议](docs/media/promo/auto-approval.webp)
+
+**02:05 · 导出 Markdown**
+
+![导出 Markdown](docs/media/promo/markdown-export.webp)
+
+</details>
+
+<details>
+<summary><strong>数据存储与安装（2 张）</strong></summary>
+
+**02:12 · 架构与数据存储示意**
+
+![架构与数据存储示意](docs/media/promo/data-storage.webp)
+
+**02:17 · 用 Codex 按 GitHub 安装说明部署**
+
+![用 Codex 按 GitHub 安装说明部署](docs/media/promo/install-codex.webp)
 
 </details>
 
