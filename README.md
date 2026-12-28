@@ -4,6 +4,25 @@
 
 [安装指南](INSTALL.md) · [使用方法](#使用方法) · [架构与数据流](#架构与数据流) · [更新记录](CHANGELOG.md) · [v2.1.0 协作与验收](docs/release-2.1.0.md) · [MIT 许可证](LICENSE)
 
+## 宣传片画面
+
+读题时，直接圈出「为什么分母是 P(B)？」；复习时，从收藏回到当时圈选的原文。以下画面截自 v2.0.0 宣传片（2 分 30 秒）。
+
+![00:49 · 在原文中圈出条件概率公式，问为什么分母是 P(B)](docs/media/promo/selection-question.webp)
+
+<details>
+<summary>查看更多画面：手写批注与知识点回顾</summary>
+
+**00:37 · 手写批注**　直接在骰子例题旁写下计算结果。
+
+![在 PDF 题目旁手写 1/2](docs/media/promo/handwritten-notes.webp)
+
+**01:33 · 回顾收藏**　打开知识点，对照当时圈出的题目与已保存的解答。
+
+![同一条收藏中展示原题选区和已存解答](docs/media/promo/saved-knowledge.webp)
+
+</details>
+
 每个部署实例从空书架开始，使用部署账号自己的 ChatGPT Sites 存储。阅读器通过 MCP（Model Context Protocol）与 ChatGPT 交互，无需单独配置模型 API 密钥。提问、收藏和智能整理使用当前对话，受账号权限、对话额度和站点资源限制。
 
 ## v2.1.0 新变化
