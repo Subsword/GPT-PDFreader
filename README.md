@@ -2,9 +2,14 @@
 
 在 ChatGPT 对话中阅读 PDF、圈选提问、手写批注，并将值得保留的解答整理为可检索、可回到原文的知识库。
 
-[安装指南](INSTALL.md) · [使用方法](#使用方法) · [架构与数据流](#架构与数据流) · [更新记录](CHANGELOG.md) · [MIT 许可证](LICENSE)
+[安装指南](INSTALL.md) · [使用方法](#使用方法) · [架构与数据流](#架构与数据流) · [更新记录](CHANGELOG.md) · [v2.1.0 协作与验收](docs/release-2.1.0.md) · [MIT 许可证](LICENSE)
 
 每个部署实例从空书架开始，使用部署账号自己的 ChatGPT Sites 存储。阅读器通过 MCP（Model Context Protocol）与 ChatGPT 交互，无需单独配置模型 API 密钥。提问、收藏和智能整理使用当前对话，受账号权限、对话额度和站点资源限制。
+
+## v2.1.0 新变化
+
+- **手机阅读工具栏**：手机使用紧凑单行工具栏，保留圈选、知识库和固定阅读。独立翻页、页码选择与缩放按钮收起，滑动翻页和双指缩放保留，全屏右侧留出宿主关闭按钮空间；平板和桌面不会仅因对话栏较窄而切换成手机版。
+- **按需收藏追问**：点「存为知识点」只存本轮；点「含追问收藏」可将同一话题下已回答的相关追问一并收藏。已收藏的条目点「补存追问」，按顺序追加新轮次，保留公式、Markdown 与原文定位，不覆盖原答。须有可见且已完成的对话，工具回执确认后才算收藏；有歧义或超过 8 条附加轮次时先确认。
 
 ## 使用 Codex 安装
 
@@ -12,11 +17,11 @@
 
 在 Codex 中打开一个空工作目录，发送以下指令。
 
-> 请从 https://github.com/Subsword/probability-chat-plugin 获取 main 分支，阅读 INSTALL.md，使用 Sites 在我的账号下新建并发布仅本人可访问的「PDF阅读器」MCP 插件，只部署导出的空书架项目，不覆盖现有站点或上传其他文件，完成后核对访问权限、数据库迁移和空书架，并提供安装入口。
+> 请从 https://github.com/Subsword/GPT-PDFreader 获取 main 分支，阅读 INSTALL.md，使用 Sites 在我的账号下新建并发布仅本人可访问的「PDF阅读器」MCP 插件，只部署导出的空书架项目，不覆盖现有站点或上传其他文件，完成后核对访问权限、数据库迁移和空书架，并提供安装入口。
 
 按 ChatGPT 提示完成安装和连接，在新对话输入 `@PDF阅读器 打开书架`。首次安装应显示空书架。Codex 可以准备和部署项目，账号授权和安装确认需由用户完成。
 
-- **指定版本安装**　从 [Releases](https://github.com/Subsword/probability-chat-plugin/releases) 下载名称以 `-Sites.zip` 结尾的附件，解压后在 Codex 中打开该目录，按包内的 `INSTALL.md` 操作。
+- **指定版本安装**　从 [Releases](https://github.com/Subsword/GPT-PDFreader/releases) 下载名称以 `-Sites.zip` 结尾的附件，解压后在 Codex 中打开该目录，按包内的 `INSTALL.md` 操作。
 - **升级现有实例**　使用[升级流程](INSTALL.md#升级现有实例)，保留原站点和存储绑定。更新 GitHub 源码不会自动更新已安装的插件。
 
 ## 使用方法
@@ -101,7 +106,7 @@ flowchart TB
 推荐 Node.js 24 和 npm。构建独立安装包还需要 Python 3.9 或更高版本。
 
 ```bash
-git clone https://github.com/Subsword/probability-chat-plugin.git
+git clone https://github.com/Subsword/GPT-PDFreader.git
 cd probability-chat-plugin
 npm ci
 npm run prepare:site -- ../pdf-reader-site
@@ -127,7 +132,7 @@ npm test
 
 **为什么整理或收藏时会出现对话面板？** 这些操作需要当前对话处理。面板的展开与收起由 ChatGPT 客户端控制，部分设备需要手动下滑收起。
 
-**为什么版本显示为 19.6.1+rev3？** GitHub v2.0.0 使用这个内部兼容标识。历史版本与发布编号见[更新记录](CHANGELOG.md)。
+**为什么版本显示为 19.6.1+rev4？** 这是 GitHub v2.1.0 使用的 MCP 兼容标识。历史版本与发布编号见[更新记录](CHANGELOG.md)。
 
 **为什么安装后看不到原来的文档？** 新站点使用独立存储。确认当前账号、站点和连接是否正确。「未连接」表示读取失败，不能据此判断数据已删除。
 
