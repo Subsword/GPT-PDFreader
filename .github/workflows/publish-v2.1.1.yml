@@ -1,0 +1,49 @@
+name: Publish reviewed GPT-PDFreader v2.1.1
+on:
+  push:
+    branches: ['ops/publish-v2.1.1']
+    paths: ['.github/workflows/publish-v2.1.1.yml']
+permissions:
+  contents: write
+concurrency:
+  group: publish-v2.1.1-once
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Verify frozen source and publish reproducible blank bookshelf package
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = "Subsword/GPT-PDFreader"
+          test "$GITHUB_REF" = "refs/heads/ops/publish-v2.1.1"
+          tag=v2.1.1
+          target=d4c9f55f741e9db25495afc1b0db1b9d7734f25c
+          expected_tree=b165280cf4e6ab867d72afb266798bfa38df5ddb
+          expected=b4072affe1a60abb57d6e18fe339f129baf645921ddc5b020f2e628ac1a25ed2
+          asset=PDFReader-v2.1.1-Sites.zip
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release already exists; refusing to modify it."
+            exit 1
+          fi
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$target"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/commits/$target" --jq .tree.sha)" = "$expected_tree"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)" = "v2.1.0"
+          folder="$RUNNER_TEMP/reviewed-v2.1.1"
+          mkdir "$folder"
+          gh api "repos/$GITHUB_REPOSITORY/tarball/$target" > "$folder.tar.gz"
+          tar -xzf "$folder.tar.gz" -C "$folder" --strip-components=1
+          (cd "$folder"; python scripts/package-site.py; printf '%s  %s\n' "$expected" "outputs/$asset" | sha256sum -c -)
+          test "$(stat -c %s "$folder/outputs/$asset")" = "444556"
+          python -c 'import sys, zipfile; z=zipfile.ZipFile(sys.argv[1]); assert len(z.namelist())==63 and z.testzip() is None' "$folder/outputs/$asset"
+          cp "$folder/docs/release-notes-v2.1.1.md" "$RUNNER_TEMP/v2.1.1-notes.md"
+          printf '\n\n安装包 SHA-256：`%s`\n' "$expected" >> "$RUNNER_TEMP/v2.1.1-notes.md"
+          gh release create "$tag" "$folder/outputs/$asset" --repo "$GITHUB_REPOSITORY" --target "$target" --title "v2.1.1 · PDF 后台管理修复与书架同步" --notes-file "$RUNNER_TEMP/v2.1.1-notes.md" --latest
+          gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json tagName,url,assets,isDraft,isPrerelease
+          test "$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)" = "$tag"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" --jq .object.sha)" = "$target"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" --jq '.assets[] | select(.name=="PDFReader-v2.1.1-Sites.zip") | .digest')" = "sha256:$expected"
