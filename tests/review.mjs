@@ -6,17 +6,17 @@ import worker from '../dist/server/index.js'
 export async function reviewTest(p,env){
  const DB=database()
  let writes=0
- await p.route('https://test.invalid/mcp',async route=>{
+ await p.route('https://test.invalid/api/reader',async route=>{
    const body=route.request().postData()
    if(JSON.parse(body).params.name==='save_knowledge')writes++
-   const result=await worker.fetch(new Request(route.request().url(),{method:'POST',body,headers:{'oai-authenticated-user-id':'reviewer'}}),{...env,DB})
+   const result=await worker.fetch(new Request(route.request().url(),{method:'POST',body,headers:{'oai-authenticated-user-id':'reviewer','content-type':'application/json'}}),{...env,DB})
    await route.fulfill({json:await result.json()})
  })
  await p.setViewportSize({width:1200,height:800})
  await p.goto('https://test.invalid/app?page=7')
  await p.locator('#select:enabled').waitFor()
  await p.evaluate(async()=>{
-   const call=async(name,args={})=>(await (await fetch('/mcp',{method:'POST',body:JSON.stringify({jsonrpc:'2.0',id:5,method:'tools/call',params:{name,arguments:args}})})).json()).result
+   const call=async(name,args={})=>(await (await fetch('/api/reader',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:5,method:'tools/call',params:{name,arguments:args}})})).json()).result
    const d=(await call('list_documents')).structuredContent.documents[0]
    const id=[d.key,d.edition,d.fingerprint.slice(0,16),7,1000,1600,8200,2200,'12345678901234567890'].join('-')
    await call('save_knowledge',{confirmed:true,question_id:id,question:'分母是什么？',answer:'$$\\frac{P(AB)}{P(B)}$$\n\n|条件|分母|\n|---|---|\n|B|P(B)|\n\n<img src=x onerror=alert(1)>',title:'分母',tags:['条件']})
@@ -30,7 +30,7 @@ export async function reviewTest(p,env){
  // The list already contains the matching entry before the debounced search.
  // Wait for its response so a stale search cannot race the later undo action.
  const searched=p.waitForResponse(res=>{
-   if(!res.url().endsWith('/mcp'))return false
+   if(!res.url().endsWith('/api/reader'))return false
    const {params}=res.request().postDataJSON()
    return params?.name==='list_knowledge'&&params.arguments?.query==='分母'
  })

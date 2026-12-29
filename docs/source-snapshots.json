@@ -241,6 +241,20 @@
       "public_version": "2.0.0",
       "previous_product_line": "1.0.0",
       "public_tag": "v2.0.0"
+    },
+    {
+      "tag": "v2.1.0",
+      "public_tag": "v2.1.0",
+      "source_revision": "19.6.1 R4",
+      "source_commit": "f544a44e0d977c3032930950549089514ea4d4c3",
+      "method": "Reviewed allowlist adaptation. Includes the reviewed fallback for imported books without a supplied table of contents."
+    },
+    {
+      "tag": "v2.1.1",
+      "public_tag": "v2.1.1",
+      "source_revision": "19.7.0",
+      "source_commit": "2b4ab14e46221827097701a6c9b33d8c2b161fcc",
+      "method": "Reviewed allowlist adaptation. Includes immutable import parts and a recoverable upload generation. Private data, site configuration and private Git history excluded."
     }
   ],
   "public_release_mapping": [
@@ -312,6 +326,11 @@
     {
       "source_revision": "19.6.1 R4",
       "public_tag": "v2.1.0",
+      "compatibility_tag": null
+    },
+    {
+      "source_revision": "19.7.0",
+      "public_tag": "v2.1.1",
       "compatibility_tag": null
     }
   ]

@@ -60,3 +60,8 @@ dist-private/
 
 outputs/
 *.tar
+
+# PDF import staging contains original document bytes and previews.
+*.part
+start.json
+.pdf-import*/

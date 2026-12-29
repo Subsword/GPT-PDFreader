@@ -15,7 +15,7 @@ function include(source,target=source){
  if(/\0|appgprj_[a-z0-9]+|\.chatgpt\.site\b|github_pat_|-----BEGIN .*PRIVATE KEY|[A-Za-z]:[\\/]Users[\\/]/i.test(s))throw Error('Check private material in '+source)
  files.set(target,s)
 }
-for(const name of ['INSTALL.md','LICENSE','worker.mjs','knowledge.mjs','format.mjs','source.js','library.mjs',
+for(const name of ['prepare_pdf.py','requirements.txt','INSTALL.md','LICENSE','worker.mjs','knowledge.mjs','format.mjs','source.js','library.mjs',
  'batch.js','bulk.mjs','lookup.js','rules.js','study.js',
  'bootstrap.js','directory.js','directory.mjs','directory.css','directory.html','organize.html','organize.js','organize.mjs',
  'ink-geometry.js','ink-pdf.mjs','ink-store.mjs','ink-sync.js','ink.css','ink.html','ink.js',
@@ -27,7 +27,7 @@ for(const {tag} of JSON.parse(files.get('drizzle/meta/_journal.json')).entries){
  include('drizzle/'+tag+'.sql')
  include('drizzle/meta/'+tag.slice(0,4)+'_snapshot.json')
 }
-files.set('.gitignore','node_modules/\ndist/\noutputs/\n*.zip\n*.tar\n*.pdf\n*.sqlite*\n.env*\n')
+files.set('.gitignore','node_modules/\ndist/\noutputs/\n*.zip\n*.tar\n*.pdf\n*.sqlite*\n.env*\n*.part\nstart.json\n.pdf-import*/\n')
 files.set('.gitattributes','* text=auto eol=lf\n')
 mkdirSync(dest)
 for(const [key,data] of files){

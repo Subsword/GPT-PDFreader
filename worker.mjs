@@ -7,11 +7,11 @@ import {knowledgeTools,knowledge} from './knowledge.mjs'
 const book=BOOK
 const pages=PAGE_TEXT
 const html=WIDGET_HTML
-const uri='ui://widget/probability-reader-v19-6-1-r4.html'
-const legacy=['ui://widget/probability-reader-v19-6-1-r3.html','ui://widget/probability-reader-v19-6-1-r2.html','ui://widget/probability-reader-v19-6-1-r1.html','ui://widget/probability-reader-v19-6-1.html','ui://widget/probability-reader-v19-6.html','ui://widget/probability-reader-v19-2-2.html','ui://widget/probability-reader-v19-2-1.html','ui://widget/probability-reader-v19-2.html','ui://widget/probability-reader-v17-1.html','ui://widget/probability-reader-v17.html','ui://widget/probability-reader-v16.html','ui://widget/probability-reader-v15-5.html','ui://widget/probability-reader-v15-1.html','ui://widget/probability-reader-v15.html','ui://widget/probability-reader-v14.html','ui://widget/probability-reader-v13.html','ui://widget/probability-reader-v12.html','ui://widget/probability-reader-v11.html','ui://widget/probability-reader-v10.html','ui://widget/probability-reader-v1.html','ui://widget/probability-reader-v2.html','ui://widget/probability-reader-v3.html','ui://widget/probability-reader-v5.html','ui://widget/probability-reader-v6.html','ui://widget/probability-reader-v8.html','ui://widget/probability-reader-v9.html']
+const uri='ui://widget/probability-reader-v19-7.html'
+const legacy=['ui://widget/probability-reader-v19-6-1-r5.html','ui://widget/probability-reader-v19-6-1-r4.html','ui://widget/probability-reader-v19-6-1-r3.html','ui://widget/probability-reader-v19-6-1-r2.html','ui://widget/probability-reader-v19-6-1-r1.html','ui://widget/probability-reader-v19-6-1.html','ui://widget/probability-reader-v19-6.html','ui://widget/probability-reader-v19-2-2.html','ui://widget/probability-reader-v19-2-1.html','ui://widget/probability-reader-v19-2.html','ui://widget/probability-reader-v17-1.html','ui://widget/probability-reader-v17.html','ui://widget/probability-reader-v16.html','ui://widget/probability-reader-v15-5.html','ui://widget/probability-reader-v15-1.html','ui://widget/probability-reader-v15.html','ui://widget/probability-reader-v14.html','ui://widget/probability-reader-v13.html','ui://widget/probability-reader-v12.html','ui://widget/probability-reader-v11.html','ui://widget/probability-reader-v10.html','ui://widget/probability-reader-v1.html','ui://widget/probability-reader-v2.html','ui://widget/probability-reader-v3.html','ui://widget/probability-reader-v5.html','ui://widget/probability-reader-v6.html','ui://widget/probability-reader-v8.html','ui://widget/probability-reader-v9.html']
 const resource={uri,name:'probability-reader',title:'PDF阅读器 · 我的书架',mimeType:'text/html;profile=mcp-app'}
 const caps={tools:{},resources:{}}
-const identity={name:'probability-reader',title:'PDF阅读器',version:'19.6.1+rev4'}
+const identity={name:'probability-reader',title:'PDF阅读器',version:'19.7.0'}
 const inputSchema={type:'object',properties:{book:{type:'string',description:'书目标识，请先用 list_documents 查询用户书架。'},page:{type:'integer',minimum:1,description:'指定页码。多本书时请同时指定书目标识。'}},additionalProperties:false}
 const annotations={readOnlyHint:true,destructiveHint:false,openWorldHint:false,idempotentHint:true}
 const display={ui:{resourceUri:uri},'openai/outputTemplate':uri,'openai/toolInvocation/invoking':'正在打开笔记','openai/toolInvocation/invoked':'PDF阅读器'}
@@ -41,7 +41,7 @@ async function call(params,env,url,owner,execution){
  }
  if(knowledgeTools.some(t=>t.name===name)){
    if(name==='list_documents'&&owner&&!Object.keys(args).length){
-     const documents=shelf.items.map(({toc,parts,...b})=>b)
+     const documents=shelf.items.map(({toc,parts,generation,...b})=>b)
      const value={documents,subjects:shelf.subjects,offline:!!shelf.offline}
      return {_meta:{deleted:shelf.deleted||[]},structuredContent:value,content:[{type:'text',text:JSON.stringify(documents.map(({title,key,subject,module,pages,alternate})=>({title,key,subject,module,pages,alternate})))}]}
    }
@@ -60,7 +60,7 @@ async function call(params,env,url,owner,execution){
  try{
    const preview=await loadPage(env,url,owner,selected,page)
    if(preview.page!==page||!preview.image)return fail('本页数据异常。')
-   const {toc,...brief}=selected
+   const {toc,generation,...brief}=selected
    const ref='《'+selected.title+'》第 '+page+' 页，共 '+selected.pages+' 页。'
    return {_meta:{preview,book:brief},structuredContent:{page,book:selected.key,total:selected.pages,title:selected.title},
      content:[{type:'text',text:ref+(reading?'\\n'+(selected.key==='prob1'?pages[page-1]:preview.spans.map(s=>s[4]).join(' ')):'使用上方的翻页、缩放和圈选工具。')}]}
@@ -68,7 +68,13 @@ async function call(params,env,url,owner,execution){
 }
 export default {async fetch(req,env,execution){
  const url=new URL(req.url)
- if(url.pathname!=='/mcp'){
+ const web=url.pathname==='/api/reader'
+ if(web){
+   if(!req.headers.get('oai-authenticated-user-id'))return json({error:'login'},401)
+   const origin=req.headers.get('Origin')
+   if((origin&&origin!==url.origin)||!/^application\/json(?:;|$)/i.test(req.headers.get('Content-Type')||''))return json({error:'origin'},403)
+ }
+ if(!web&&url.pathname!=='/mcp'){
    if(['GET','HEAD'].includes(req.method)){
      if(url.pathname.startsWith('/annotated/')){
        const owner=req.headers.get('oai-authenticated-user-id')
@@ -106,6 +112,7 @@ export default {async fetch(req,env,execution){
  const err=(code,message)=>json({jsonrpc:'2.0',id,error:{code,message}})
  if(!rpc||rpc.jsonrpc!=='2.0'||typeof rpc.method!=='string')return err(-32600,'Invalid request')
  const params=rpc.params||{}
+ if(web&&rpc.method!=='tools/call')return err(-32601,'Method not found')
  switch(rpc.method){
  case 'server/discover':return out({supportedVersions:['2026-07-28'],capabilities:caps,serverInfo:identity})
  case 'initialize':return out({protocolVersion:['2024-11-05','2025-03-26','2025-06-18','2025-11-25','2026-07-28'].includes(params.protocolVersion)?params.protocolVersion:'2025-11-25',capabilities:caps,serverInfo:identity})

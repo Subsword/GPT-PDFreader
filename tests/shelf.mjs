@@ -6,17 +6,17 @@ import {readFileSync} from 'node:fs'
 export async function shelfTest(p,env){
  const DB=database(),objects=new Map()
  const BUCKET={put:(key,value)=>objects.set(key,value),get:key=>new Response(objects.get(key))}
- const request=async(body,owner='reader')=>worker.fetch(new Request('https://test.invalid/mcp',{method:'POST',body,
-   headers:{'oai-authenticated-user-id':owner}}),{...env,DB,BUCKET})
+ const request=async(body,owner='reader',url='https://test.invalid/mcp')=>worker.fetch(new Request(url,{method:'POST',body,
+   headers:{'oai-authenticated-user-id':owner,'Content-Type':'application/json','Origin':'https://test.invalid'}}),{...env,DB,BUCKET})
  let interrupted=false
- await p.route('https://test.invalid/mcp',async route=>{
+ await p.route('https://test.invalid/api/reader',async route=>{
    const body=route.request().postData()
    const {params}=JSON.parse(body)
    if(!interrupted&&params.name==='pdf_import'&&params.arguments.index===2){
      interrupted=true
      return route.fulfill({status:503,body:'offline'})
    }
-   const res=await request(body)
+   const res=await request(body,'reader',route.request().url())
    const json=await res.json()
    await route.fulfill({json})
  })

@@ -12,7 +12,7 @@ VERSION = json.loads((ROOT / "deploy/package.json").read_text("utf-8"))["version
 assert re.fullmatch(r"\d+\.\d+\.\d+", VERSION)
 OUT = ROOT / "outputs" / ("PDFReader-v" + VERSION + "-Sites.zip")
 DENY = {".git", ".openai", "node_modules", "outputs", "dist", "dist-private", "pages", "books", "private", ".env"}
-EXTS = {".js", ".mjs", ".ts", ".json", ".sql", ".html", ".css", ".md"}
+EXTS = {".js", ".mjs", ".ts", ".json", ".sql", ".html", ".css", ".md", ".py", ".txt"}
 BAD = re.compile(rb"(?:appgprj_[a-z0-9]{10,}|\.chatgpt\.site\b|github_pat_[a-z0-9]{10,}|gh[pousr]_[a-z0-9]{15,}|sk-[a-z0-9_-]{25,}|-----BEGIN [A-Z ]*PRIVATE KEY|[a-z]:[\\/]Users[\\/])", re.I)
 with tempfile.TemporaryDirectory(prefix="pdf-reader-unbound-") as tmp:
     src = Path(tmp) / "starter"
@@ -31,7 +31,7 @@ with tempfile.TemporaryDirectory(prefix="pdf-reader-unbound-") as tmp:
         if bytes([0]) in data or BAD.search(data):
             raise SystemExit("Unexpected binary/private material: " + str(rel))
         entries[rel.as_posix()] = data
-    for required in ["LICENSE", "INSTALL.md", "package.json", "package-lock.json", "recent-save.js", "worker.mjs", "ink-store.mjs", "batch.js", "bulk.mjs", "lookup.js", "rules.js", "study.js", "bootstrap.js", "directory.js", "directory.mjs", "directory.css", "directory.html", "organize.html", "organize.js", "organize.mjs", "ink-pdf.mjs", "hosting.template.json", "drizzle/meta/_journal.json"]:
+    for required in ["prepare_pdf.py", "requirements.txt", "LICENSE", "INSTALL.md", "package.json", "package-lock.json", "recent-save.js", "worker.mjs", "ink-store.mjs", "batch.js", "bulk.mjs", "lookup.js", "rules.js", "study.js", "bootstrap.js", "directory.js", "directory.mjs", "directory.css", "directory.html", "organize.html", "organize.js", "organize.mjs", "ink-pdf.mjs", "hosting.template.json", "drizzle/meta/_journal.json"]:
         if required not in entries:
             raise SystemExit("Missing file: " + required)
     if json.loads(entries["hosting.template.json"]) != {"d1":"DB","r2":"BUCKET","capabilities":["mcp"]}:

@@ -2,7 +2,7 @@
 
 在 ChatGPT 对话中阅读 PDF、圈选提问、手写批注，并将值得保留的解答整理为可检索、可回到原文的知识库。
 
-[安装指南](INSTALL.md) · [使用方法](#使用方法) · [架构与数据流](#架构与数据流) · [更新记录](CHANGELOG.md) · [v2.1.0 协作与验收](docs/release-2.1.0.md) · [MIT 许可证](LICENSE)
+[安装指南](INSTALL.md) · [使用方法](#使用方法) · [架构与数据流](#架构与数据流) · [更新记录](CHANGELOG.md) · [v2.1.1 协作与验收](docs/release-2.1.1.md) · [MIT 许可证](LICENSE)
 
 ## 宣传片画面
 
@@ -12,7 +12,7 @@ https://github.com/user-attachments/assets/206bc057-8454-4c97-a139-c5ce8f0ed462
 
 ![GPT-PDFreader v2.0.0：下一道题，直接圈起来问。](docs/media/promo/trailer-cover.webp)
 
-以下 21 张功能截图直接截自 v2.0.0 宣传片（2 分 30 秒），按使用流程分组；当前版的新变化见下方 v2.1.0 说明。点开相应功能组查看完整画面。
+以下 21 张功能截图直接截自 v2.0.0 宣传片（2 分 30 秒），按使用流程分组；当前版变化见下方 v2.1.1 说明。点开相应功能组查看完整画面。
 
 <details>
 <summary><strong>书架、阅读与批注（6 张）</strong></summary>
@@ -125,6 +125,13 @@ https://github.com/user-attachments/assets/206bc057-8454-4c97-a139-c5ce8f0ed462
 
 每个部署实例从空书架开始，使用部署账号自己的 ChatGPT Sites 存储。阅读器通过 MCP（Model Context Protocol）与 ChatGPT 交互，无需单独配置模型 API 密钥。提问、收藏和智能整理使用当前对话，受账号权限、对话额度和站点资源限制。
 
+## v2.1.1 · PDF 后台管理修复与书架同步
+
+- 修复 Codex 后台导入、删除和替换 PDF 时发生的错误。已连接实例可直接更新书架，不用改源码或重新部署。删除可在回收站恢复；替换先核验新版，旧批注不会自动迁移。
+- 同一学科内，指引和复习清单排在前面，随后按模块号的数值排序（模块 2 在模块 10 前），未编号资料排在其后。
+- 网页书架改用独立同步接口。Codex 更新资料后，在网页刷新即可看到；它不是后台推送。
+- 第一次仍须安装并配置 D1、R2 和可信身份入口。空书架先在网页创建大类，再导入该类资料。[后台维护步骤与边界](INSTALL.md#用-codex-维护资料) · [本版变更和验证](docs/release-2.1.1.md)
+
 ## v2.1.0 新变化
 
 - **手机阅读工具栏**：手机使用紧凑单行工具栏，保留圈选、知识库和固定阅读。独立翻页、页码选择与缩放按钮收起，滑动翻页和双指缩放保留，全屏右侧留出宿主关闭按钮空间；平板和桌面不会仅因对话栏较窄而切换成手机版。
@@ -147,7 +154,7 @@ https://github.com/user-attachments/assets/206bc057-8454-4c97-a139-c5ce8f0ed462
 
 ### 1. 导入并阅读 PDF
 
-在「我的书架」选择「添加大类」，进入分类后选择「添加 PDF」。单份文件最大 **24 MB、300 页**，使用未加密的 PDF。导入时保持阅读器打开，等待页面处理完毕。文档和分类可移入书架回收站并恢复。
+在「我的书架」选择「添加大类」，进入分类后选择「添加 PDF」。单份文件最大 **24 MiB、300 页**，使用未加密的 PDF。导入时保持阅读器打开，等待页面处理完毕。文档和分类可移入书架回收站并恢复。
 
 打开文档后可输入页码跳转、滑动翻页、双指缩放，或使用工具栏在 60% 至 260% 之间调整比例。点击书名可切换同类文档。「固定阅读」向 ChatGPT 请求合适的显示模式，具体布局取决于客户端。
 
@@ -207,7 +214,7 @@ flowchart TB
 | 手写 | [ink.js](ink.js)、[ink-sync.js](ink-sync.js)、[ink-pdf.mjs](ink-pdf.mjs) | 独立 Canvas 捕获笔迹，按页归一化存储。导出时将坐标映射到原 PDF 页面，使用 pdf-lib 生成副本 |
 | 知识库 | [knowledge.mjs](knowledge.mjs)、[lookup.js](lookup.js)、[directory.mjs](directory.mjs)、[bulk.mjs](bulk.mjs) | 主记录与问答轮次分离。客户端按版本增量更新检索索引，使用文本和公式匹配，无需向量数据库 |
 | 整理 | [rules.js](rules.js)、[organize.mjs](organize.mjs)、[study.js](study.js) | 创建任务时记录范围、偏好与条目版本，分批生成建议并校验来源，应用和撤销均检查并发修改 |
-| 服务端 | [worker.mjs](worker.mjs)、[数据模型](db/schema.ts)、[迁移](drizzle/) | Worker 通过 `/mcp` 提供 JSON-RPC 工具和界面资源，按宿主身份隔离用户，迁移在部署阶段执行 |
+| 服务端 | [worker.mjs](worker.mjs)、[数据模型](db/schema.ts)、[迁移](drizzle/) | Worker 通过 `/mcp` 提供工具及界面资源，网页书架使用同源 `/api/reader` 调用，按宿主身份隔离用户，迁移在部署阶段执行 |
 
 ### 数据存放位置
 
@@ -226,7 +233,7 @@ flowchart TB
 
 ```bash
 git clone https://github.com/Subsword/GPT-PDFreader.git
-cd probability-chat-plugin
+cd GPT-PDFreader
 npm ci
 npm run prepare:site -- ../pdf-reader-site
 cd ../pdf-reader-site
@@ -241,6 +248,7 @@ npm test
 | --- | --- |
 | `npm run package:site` | 生成独立部署 ZIP 至 `outputs/` |
 | `npm test` | 使用合成数据验证源码构建和 MCP 协议 |
+| `npm run test:release211` | 回归 Codex 后台维护与网页同步；需 Python、PyMuPDF 和 Pillow |
 | `npm run test:global`、`npm run test:organize` | 验证全局知识库与整理流程 |
 | `npm run test:knowledge19` | 验证知识库行为和数据库升级 |
 | `npm run test:ink` | 验证笔迹和 PDF 导出，Python 依赖见 [requirements.txt](requirements.txt) |
@@ -251,7 +259,7 @@ npm test
 
 **为什么整理或收藏时会出现对话面板？** 这些操作需要当前对话处理。面板的展开与收起由 ChatGPT 客户端控制，部分设备需要手动下滑收起。
 
-**为什么版本显示为 19.6.1+rev4？** 这是 GitHub v2.1.0 使用的 MCP 兼容标识。历史版本与发布编号见[更新记录](CHANGELOG.md)。
+**为什么协议显示为 19.7.0？** 这是 GitHub v2.1.1 使用的 MCP 兼容标识。历史版本与发布编号见[更新记录](CHANGELOG.md)。
 
 **为什么安装后看不到原来的文档？** 新站点使用独立存储。确认当前账号、站点和连接是否正确。「未连接」表示读取失败，不能据此判断数据已删除。
 

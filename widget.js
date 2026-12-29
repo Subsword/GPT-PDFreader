@@ -163,7 +163,7 @@ async function connect(){
  if(standalone){
    const query=new URLSearchParams(location.search),page=Number(query.get('page'))
    if(page||query.has('book')){
-     if(!books.length)await syncShelf()
+     if(!books.length||(query.has('book')&&!documents.some(b=>b.key===query.get('book'))))await syncShelf()
      const key=query.get('book')||books[0]?.key||(documents.length===1?documents[0].key:null)
      if(key&&documents.some(d=>d.key===key))return openBook(key,page||1)
    }
@@ -540,7 +540,11 @@ async function tool(name,args={}){
  if(!standalone&&!connected&&(!window.openai?.callTool||name.endsWith('_ink')))await linking
  let result
  if(standalone){
-   const res=await fetch('/mcp',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/call',params:{name,arguments:args}})})
+   const res=await fetch('/api/reader',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/call',params:{name,arguments:args}})})
+   if(res.status===401||res.redirected)throw Error('登录已失效，请重新打开站点。')
+   if(res.status===403)throw Error('站点拒绝访问，请检查登录账号和站点权限。')
+   if(!res.ok)throw Error('站点请求失败（'+res.status+'），请刷新重试。')
+   if(!res.headers.get('content-type')?.includes('application/json'))throw Error('未收到书架数据，请重新登录站点。')
    result=(await res.json()).result
  }else if(connected)result=await request('tools/call',{name,arguments:args},name.endsWith('_ink')||name.includes('organize')?90000:name==='pdf_import'||name==='pdf_component'?40000:10000)
  else if(window.openai?.callTool)result=await window.openai.callTool(name,args)
@@ -954,7 +958,7 @@ function colorize(node,subject){
  return k
 }
 function volume(d,mark){
- const b=button('',()=>openBook(d.key)),number=d.module?String(d.module).padStart(2,'0'):'PDF'
+ const b=button('',()=>openBook(d.key)),number=d.guide?'指引':d.module?String(d.module).padStart(2,'0'):'PDF'
  b.className='volume';colorize(b,d.subject)
  const label=el('span',d.title)
  label.append(el('small',[mark?'上次读到第 '+mark.page+' 页':d.subject,d.pages+' 页',d.alternate?'另版':''].filter(Boolean).join(' · ')))
@@ -1017,13 +1021,14 @@ async function syncShelf(){
  try{
    const response=await tool('list_documents'),data=response.structuredContent
    if(seq!==shelfVersion)return
-   if(!Array.isArray(data.documents)||data.offline)throw Error()
+   if(data.offline)throw Error('暂时无法连接书架数据库，请稍后刷新。')
+   if(!Array.isArray(data.documents)||!Array.isArray(data.subjects))throw Error('书架数据不完整，请刷新。')
    trashEntries=response._meta?.deleted||[]
    if(category&&!data.subjects.includes(category)){category='';deleting=false}
    if($('bin').open)showBin()
    documents=data.documents;categories=data.subjects
    drawShelf();return true
- }catch{if(seq===shelfVersion)$('shelfStatus').textContent=books.length?'暂时无法同步个人书架，可继续阅读内置笔记。':'书架未连接，请在 ChatGPT 中打开阅读器并刷新。'}
+ }catch(e){if(seq===shelfVersion)$('shelfStatus').textContent=/^[\u4e00-\u9fff]/.test(e.message)?e.message:'书架网络连接失败，请检查网络后刷新。'}
 }
 let lastBook
 function showShelf(subject=''){

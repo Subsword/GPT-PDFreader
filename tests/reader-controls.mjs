@@ -5,7 +5,7 @@ import worker from '../dist/server/index.js'
 export async function controls(p,env){
  const DB=database(),pages=[]
  const call=(body,owner='test')=>worker.fetch(new Request('https://test.invalid/mcp',{method:'POST',headers:{'oai-authenticated-user-id':owner},body}),{...env,DB})
- await p.route('https://test.invalid/mcp',async route=>{
+ await p.route('https://test.invalid/api/reader',async route=>{
    const r=await call(route.request().postData())
    await route.fulfill({json:await r.json()})
  })

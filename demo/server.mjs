@@ -65,7 +65,7 @@ async function route(req, res, worker, port){
   }
   if (url.pathname === '/favicon.ico') return send(204)
   const widget = url.pathname === '/widget'
-  const rpc = url.pathname === '/mcp'
+  const rpc = url.pathname === '/mcp' || url.pathname === '/api/reader'
   if (!widget && !rpc && !annotated.test(url.pathname) && url.pathname !== '/notes.pdf' && !allowPage.test(url.pathname) &&
       !/^\/page\/(?:[1-9]|1[0-8])\.webp$/.test(url.pathname)) return send(404,'Not found')
   if (rpc ? method !== 'POST' : !['GET','HEAD'].includes(method)) return send(405,'',{Allow:rpc?'POST':'GET, HEAD'})
