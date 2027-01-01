@@ -1,12 +1,13 @@
 @media(max-width:759px),(orientation:portrait) and (max-width:1024px){body:not(.readonly) #inkUI{visibility:hidden}}
 #ink{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.writing #scroll{overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
-.writing #ink{pointer-events:auto;touch-action:none;cursor:crosshair;z-index:2}
+.writing #scroll{user-select:none;-webkit-user-select:none}
+.writing #ink{pointer-events:auto;touch-action:pan-y;cursor:crosshair;z-index:2}
+.writing.fingerInk #ink{touch-action:none}
 #inkUI{position:fixed;pointer-events:none;z-index:3;color:#17253c}
 #inkUI button{padding:0;min-width:32px;-webkit-tap-highlight-color:transparent}
 #inkBall,#inkDock,#inkOptions,#inkMenu,#inkToast{position:absolute;pointer-events:auto;border-radius:22px;background:#fff;box-shadow:0 5px 23px #0e214229,0 1px 4px #13294322}
 #inkUI #inkBall,#inkToast{background:#17253c;color:white}
-#inkUI #inkBall{touch-action:none;width:46px;height:46px;border-radius:50%;cursor:grab;user-select:none}
+#inkUI #inkBall{visibility:visible;touch-action:none;width:46px;height:46px;border-radius:50%;cursor:grab;user-select:none}
 #inkBall svg{transform:rotate(36deg);width:22px;color:white}
 #inkDock,#inkToast{left:50%;transform:translateX(-50%)}
 #inkDock,#inkPens,#inkActions,#inkOptions>div,#inkOptions label,#inkMenu{display:flex;align-items:center;justify-content:space-between;gap:4px}

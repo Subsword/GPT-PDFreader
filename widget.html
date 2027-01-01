@@ -6,7 +6,7 @@
   <div id="shelfBar">
     <button id="rootShelf"><i data-icon="book"></i>我的书架</button>
     <button id="openGlobal">全局知识库</button><span id="crumb"></span>
-    <button id="shelfTrash">回收站</button><button id="reloadShelf">刷新</button><button id="wideShelf" hidden>展开</button>
+    <button id="shelfTrash">回收站</button><button id="reloadShelf">刷新</button><button id="openSettings" aria-haspopup="dialog">设置</button><button id="wideShelf" hidden>展开</button>
   </div>
   <div id="shelfScroll"><div id="shelfInner">
     <div class="shelfHeading"><div><h1 id="shelfTitle">我的PDF</h1><p id="shelfSummary"></p></div>
@@ -28,6 +28,14 @@
     <div id="resume"></div>
   </div></div>
 </section>
+<dialog id="readerSettings" aria-labelledby="settingsTitle">
+  <div class="eyebrow"><h1 id="settingsTitle">阅读设置</h1><button id="settingsDone" class="accent">完成</button></div>
+  <label><span>仅用手写笔书写<small id="inputHint">自动兼容手写笔，手指可翻页和滚动。</small></span><input type="checkbox" id="penOnly" checked></label>
+  <label><span>左右滑动翻页<small>放大后先横移，到页边再滑动翻页。</small></span><input type="checkbox" id="swipePages" checked></label>
+  <label><span>双指缩放<small>开启批注后也可用手指缩放 PDF。</small></span><input type="checkbox" id="pinchPages" checked></label>
+  <div><span>批注悬浮球<small>可拖到知识库一侧。点球后才能批注。</small></span><button id="resetBall">恢复位置</button></div>
+  <small id="settingsStatus" role="status">更改自动保存在本机</small>
+</dialog>
 <dialog id="removeShelf"><h1 id="deleteTitle"></h1><p id="deleteNote"></p>
  <footer><button id="cancelDelete">取消</button><button id="moveToBin">移入回收站</button></footer></dialog>
 <dialog id="bin"><div class="eyebrow"><h1>书架回收站</h1><button id="closeBin" aria-label="关闭" data-icon="x"></button></div><div id="recycleList"></div><p id="binError" role="status"></p></dialog>
@@ -49,6 +57,7 @@
   <div id="original"></div>
   <div id="zoom"><button id="less" aria-label="缩小">−</button><button id="scale">100%</button><button id="more" aria-label="放大">+</button></div>
   <button id="select" disabled><i data-icon="crop"></i><span>圈选提问</span></button>
+  <button id="draftToggle" aria-controls="draft" aria-pressed="false" title="打开临时草稿纸">草稿区</button>
   <button id="toggle" aria-label="知识库" aria-expanded="true"><i data-icon="split"></i><span>知识库</span></button>
   <button id="pin" hidden aria-pressed="false" title="在对话中固定阅读器">固定阅读</button>
 </header>
@@ -66,6 +75,17 @@
       <div id="feedback" role="status"></div><div id="notes"></div><button id="moreItems" hidden>加载更多</button>
     </div>
   </aside>
+  <section id="draft" hidden aria-label="临时草稿纸">
+    <canvas id="draftPaper" aria-label="用手写笔或鼠标书写"></canvas>
+    <div id="draftTools" role="group" aria-label="草稿工具">
+      <button data-pen="#243147" aria-label="黑笔" aria-pressed="true"></button>
+      <button data-pen="#285cd2" aria-label="蓝笔" aria-pressed="false"></button>
+      <button data-pen="#bc4333" aria-label="红笔" aria-pressed="false"></button>
+      <button data-pen="" aria-pressed="false">橡皮</button>
+      <button id="draftUndo" disabled>撤销</button>
+    </div>
+    <small>手写笔书写 · 再点「草稿区」清空并返回</small>
+  </section>
 </main>
 <button id="returnMark" hidden>返回刚才位置</button>
 <dialog id="review" aria-labelledby="heading">

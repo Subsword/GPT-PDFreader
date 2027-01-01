@@ -1,5 +1,6 @@
 import {trace,alpha} from './ink-geometry.js'
 import {syncInk,store} from './ink-sync.js'
+import {penSurface,touchButtons,prefs} from './pen-input.js'
 const $=id=>document.getElementById(id)
 const clamp=(v,max=1)=>Math.max(0,Math.min(v,max))
 const colors=['#182238','#e44242','#ffc331','#245de6','#27aa69']
@@ -47,7 +48,15 @@ export function inkReader({tool,digest,showPDF,canWrite}){
  let state,page,width,active,selection=[],undo=[],redo=[],timer,frame,drag,requested=false
  let chosen=0,last=0
  const profiles=store('readerPens155')||[.6,.8,.4,5].map((width,i)=>({width,color:colors[[0,3,0,2][i]],fav:false}))
- let edge=store('readerEdge')||[1,.87]
+ let edge=store('readerBallPosition')||[.98,.86]
+ $('resetBall').onclick=()=>{
+   edge=[.98,.86]
+   $('settingsStatus').textContent=store('readerBallPosition',null)?'已恢复悬浮球位置':'已恢复位置，仅本次生效'
+ }
+ touchButtons(dock)
+ touchButtons(ball)
+ // The dock follows the PDF. The floating button can cross the sidebar.
+ const bounds=()=>[Math.max(0,view.parentElement.clientWidth-ball.offsetWidth),Math.max(0,ui.clientHeight-ball.offsetHeight)]
  function status(s,message,retry=false){
    // Passive loads must never cover the reader controls. Show retry on explicit pen use.
    if(!s?.loaded&&!requested&&retry)return
@@ -61,12 +70,16 @@ export function inkReader({tool,digest,showPDF,canWrite}){
  function place(){
    if(ui.hidden)return
    const r=view.getBoundingClientRect()
+   toast.style.top=(r.top+8)+'px'
    const safe=parseFloat(getComputedStyle(view).paddingBottom)||0
    const height=Math.max(60,Math.min(innerHeight,r.bottom)-r.y-safe)
    Object.assign(ui.style,{left:r.x+'px',top:r.y+'px',width:r.width+'px',height:height+'px'})
    ui.classList.toggle('compact',r.width<620)
    card.style.maxHeight=Math.max(60,height-dock.offsetHeight-20)+'px'
-   if(!drag)Object.assign(ball.style,{left:(edge[0]?r.width-54:8)+'px',top:(edge[1]*Math.max(0,height-(dock.hidden?54:145)))+'px'})
+   if(!drag){
+     const [x,y]=bounds()
+     Object.assign(ball.style,{left:edge[0]*x+'px',top:edge[1]*y+'px'})
+   }
  }
  function fields(){
    const p=profiles[last]
@@ -156,7 +169,7 @@ export function inkReader({tool,digest,showPDF,canWrite}){
  function point(e){
    const r=c.getBoundingClientRect()
    return [Math.round(clamp((e.clientX-r.x)/r.width)*100000)/100000,Math.round(clamp((e.clientY-r.y)/r.height)*100000)/100000,
-     e.pointerType==='pen'?Math.round(clamp(e.pressure)*100)/100:.5]
+     active?.pen&&e.pressure?Math.round(clamp(e.pressure)*100)/100:.5]
  }
  function sample(e){
    const p=point(e),a=active,r=c.getBoundingClientRect()
@@ -177,10 +190,9 @@ export function inkReader({tool,digest,showPDF,canWrite}){
    }
    if(!frame)frame=requestAnimationFrame(()=>{frame=0;paint()})
  }
- c.onpointerdown=e=>{
-   if(active||e.button!==0||!e.isPrimary||dock.hidden||!state.loaded)return
-   e.preventDefault();c.setPointerCapture(e.pointerId);card.hidden=menu.hidden=true
-   active={id:e.pointerId}
+ function start(e,pen){
+   card.hidden=menu.hidden=true
+   active={id:e.pointerId,pen}
    if(chosen<4){
      const {color,width}=profiles[chosen]
      active.stroke={tool:chosen,color,width,points:[]}
@@ -197,14 +209,14 @@ export function inkReader({tool,digest,showPDF,canWrite}){
    }
    sample(e)
  }
- c.onpointermove=e=>{
+ function move(e){
    if(active?.id!==e.pointerId)return
    const batch=e.getCoalescedEvents?.()
    for(const event of batch?.length?batch:[e])sample(event)
  }
  function finish(e){
    if(!active||e&&e.pointerId!==active.id)return
-   if(e?.type==='pointerup'&&e.pointerType!=='pen')sample(e)
+   if(e?.type==='pointerup'&&!active.pen)sample(e)
    const a=active;active=null
    if(a.move&&e&&Math.hypot(point(e)[0]-a.move[0],point(e)[1]-a.move[1])<.001){
      selection=[];paint();return
@@ -216,47 +228,50 @@ export function inkReader({tool,digest,showPDF,canWrite}){
    else if(a.preview&&(a.move||a.preview.length!==list().length))commit(a.preview)
    paint()
  }
- c.onpointerup=c.onpointercancel=c.onlostpointercapture=finish
+ const stop=penSurface(c,()=>!dock.hidden&&state?.loaded,start,move,finish,()=>{active=null;paint()})
  function toggle(on){
    dock.hidden=!on;card.hidden=menu.hidden=true;selection=[]
    document.body.classList.toggle('writing',on)
-   for(const id of ['prev','next','num','select'])$(id).disabled=on||!page||id==='prev'&&page===1||id==='next'&&page===+$('num').options.length
+   document.body.classList.toggle('fingerInk',on&&!prefs.penOnly)
+   $('select').disabled=on||!page
    ball.setAttribute('aria-expanded',String(on));ball.setAttribute('aria-label',on?'收起并保存':'展开手写工具')
    place();paint()
  }
  function close(){
-   finish()
+   stop()
    if(!dock.hidden)toggle(false)
    return state?.save()
  }
  $('inkDone').onclick=close
  ball.innerHTML=svg(1)
  ball.onpointerdown=e=>{
-   if(!e.isPrimary||e.button!==0)return
+   if(drag||e.button!==0)return
    suppress=false
    ball.setPointerCapture(e.pointerId)
-   drag={x:e.clientX,y:e.clientY,left:ball.offsetLeft,top:ball.offsetTop}
+   drag={id:e.pointerId,x:e.clientX,y:e.clientY,left:ball.offsetLeft,top:ball.offsetTop}
  }
  ball.onpointermove=e=>{
-   if(!drag||!e.isPrimary)return
+   if(drag?.id!==e.pointerId)return
    const x=e.clientX-drag.x,y=e.clientY-drag.y
    if(!drag.moved&&Math.hypot(x,y)<6)return
    drag.moved=true
-   ball.style.left=clamp(drag.left+x,ui.clientWidth-46)+'px'
-   ball.style.top=clamp(drag.top+y,ui.clientHeight-46)+'px'
+   const [w,h]=bounds()
+   ball.style.left=clamp(drag.left+x,w)+'px'
+   ball.style.top=clamp(drag.top+y,h)+'px'
  }
  let suppress=false
- ball.onpointerup=ball.onpointercancel=e=>{
-   if(!drag||!e.isPrimary)return
+ ball.onpointerup=ball.onpointercancel=ball.onlostpointercapture=e=>{
+   if(drag?.id!==e.pointerId)return
    suppress=!!drag.moved
    if(suppress){
-     edge=[+(ball.offsetLeft+23>ui.clientWidth/2),clamp(ball.offsetTop/Math.max(1,ui.clientHeight-(dock.hidden?54:145)))]
-     store('readerEdge',edge)
+     const [w,h]=bounds()
+     edge=[clamp(ball.offsetLeft/(w||1)),clamp(ball.offsetTop/(h||1))]
+     store('readerBallPosition',edge)
    }
    drag=null;place()
  }
  ball.onclick=e=>{
-   if(suppress&&e.detail){suppress=false;return}
+   if(suppress){suppress=false;return}
    if(!dock.hidden)return close()
    if(!canWrite())return
    if(!state.loaded){requested=true;status(state,'正在载入笔迹…');state.load();return}
@@ -266,7 +281,7 @@ export function inkReader({tool,digest,showPDF,canWrite}){
    if(!page)return
    requested=false;close();ui.hidden=c.hidden=true;page=0
  }
- function show(doc,data,reopen){
+ function show(doc,data,reopen,resume){
    const next=sync.open(doc)
    if(state!==next){if(state)state.update=null;state=next}
    page=data.page;width=data.width;undo=[];redo=[]
@@ -280,14 +295,15 @@ export function inkReader({tool,digest,showPDF,canWrite}){
      paint()
    }
    ui.hidden=c.hidden=false;place();fit()
+   if(resume&&state.loaded)toggle(true)
    if(reopen||!state.loaded||state.key!==lastKey)state.load()
    lastKey=state.key
  }
  let lastKey
- function flush(){finish();return sync.flush()}
+ function flush(){stop();return sync.flush()}
  document.addEventListener('visibilitychange',()=>{if(document.hidden)flush();else if(page&&dock.hidden)state.load()})
  window.addEventListener('pagehide',flush)
  window.addEventListener('keydown',e=>{if(e.key==='Escape'&&!dock.hidden)close()})
  fields()
- return {hide,show,close,flush,get writing(){return !dock.hidden}}
+ return {hide,show,close,flush,get writing(){return !dock.hidden},get drawing(){return !!active}}
 }

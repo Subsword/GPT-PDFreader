@@ -7,7 +7,7 @@ export function descriptor(name,description,properties,required=[],write=false,m
 }
 export const directoryTools=[
  descriptor('read_search_index','按版本读取本人收藏索引资料',{formulas:{type:'array',items:str,maxItems:30},ids:{type:'array',items:str,maxItems:8}}),
- descriptor('save_preference','保存当前账号的知识库设置',{key:str,value:str,revision:num},['key','value','revision'],true),
+ descriptor('save_preference','保存当前账号的知识库设置或阅读进度',{key:str,value:str,revision:num},['key','value','revision'],true),
  descriptor('read_directory','查看本人知识目录',{stampOnly:{type:'boolean'}}),
  descriptor('edit_directory','本人在目录中确认后新建、调整或锁定分类',{id:str,name:str,parent:str,revision:num,locked:{type:'boolean'}},['name','parent','revision','locked'],true)
 ]
@@ -55,7 +55,7 @@ export async function tree({all},catalog){
  const below=id=>rows.filter(t=>lineage(t.id).some(x=>x.id===id)).map(t=>t.id)
  return {rows,revision,get,below}
 }
-export const prefs=ctx=>ctx.all('SELECT key,value,revision FROM reader_prefs WHERE owner=?')
+export const prefs=ctx=>ctx.all("SELECT key,value,revision FROM reader_prefs WHERE owner=? AND key!='reading'")
 export async function directory(name,a,db,owner,catalog){
  const ctx=context(db,owner)
  // Every note update increments version (including deletes and undo). Folder and
@@ -64,7 +64,7 @@ export async function directory(name,a,db,owner,catalog){
  if(name==='read_directory'){
    const counts=await ctx.q(`SELECT COALESCE(SUM(version),0) AS notes,
      (SELECT COALESCE(MAX(revision),0) FROM topics WHERE owner=?) AS folders,
-     (SELECT COALESCE(SUM(revision),0) FROM reader_prefs WHERE owner=?) AS prefs
+     (SELECT COALESCE(SUM(revision),0) FROM reader_prefs WHERE owner=? AND key!='reading') AS prefs
      FROM notes WHERE owner=?`,owner,owner).first()
    stamp=[counts.notes,counts.folders,counts.prefs].join('/')
    if(a.stampOnly===true)return {stamp}

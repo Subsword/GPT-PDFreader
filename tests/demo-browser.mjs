@@ -80,6 +80,19 @@ try{
   assert.ok(after.every((v,i)=>Math.abs(v-before[i])<=2),'Reading position changed: '+before+' -> '+after)
   await field('#pin').click();await page.waitForFunction(()=>document.querySelector('#host-mode')?.textContent==='inline')
   assert.equal(await field('#num').inputValue(),'7');assert.equal(await field('#scale').innerText(),'120%')
+  // A new browser context has no prior widget state or localStorage; only the
+  // loopback server's synthetic account can restore this reading position.
+  await field('#home').click()
+  await field('#resume .volume').filter({hasText:'上次读到第 7 页'}).first().waitFor()
+  const fresh=await browser.newContext({viewport:{width:1400,height:900},serviceWorkers:'block'})
+  try{
+    const next=await fresh.newPage();next.setDefaultTimeout(12000)
+    await next.goto(origin+'/')
+    const resumed=next.frameLocator('#reader').locator('#resume .volume').filter({hasText:'上次读到第 7 页'}).first()
+    await resumed.waitFor();await resumed.click()
+    assert.equal(await next.frameLocator('#reader').locator('#num').inputValue(),'7')
+    console.log('PASS: a fresh mock-host chat restores synthetic page 7 via the account-backed recent list.')
+  }finally{await fresh.close()}
   assert.deepEqual(errors,[]);assert.deepEqual(offsite,[])
   console.log('PASS: simulated fullscreen, zoom 120%, pointer selection -> JPEG + question -> local dialog, dismiss, same page/zoom/scroll, return inline. No external browser requests or page errors.')
   console.log('NOT TESTED: real ChatGPT host, native answers, mobile/tablet, cloud storage, private Sites.')

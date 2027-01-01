@@ -90,7 +90,19 @@ const built=await build({
   entryPoints:['widget.js'],define:{PANEL_HTML:JSON.stringify(markup.slice(start,end)),PANEL_CSS:JSON.stringify(css),BOOK:JSON.stringify(doc),SITE:JSON.stringify(site),BOOKS:JSON.stringify(catalog.map(({toc,...b})=>b)),FALLBACK:JSON.stringify(texts[6]),COMPONENT_PARTS:String(count),COMPONENT_HASH:JSON.stringify(createHash('sha256').update(bytes).digest('hex'))},
   charset:'utf8',bundle:true,write:false,platform:'browser',format:'iife',target:['chrome90','safari15'],minify:true
 })
-const bootstrap=await build({entryPoints:['bootstrap.js'],define:{READER:JSON.stringify(deflateRawSync(built.outputFiles[0].contents,{level:9}).toString('base64'))},bundle:true,minify:true,write:false,platform:'browser',target:['chrome90','safari15']})
+// Base85 fits more of the compressed reader into the host's inline HTML
+// budget. Avoid quotes, backslashes and HTML tag delimiters in the alphabet.
+const alphabet=Array.from({length:94},(_,i)=>String.fromCharCode(i+33))
+ .filter(c=>!["'",'"','\\','<','>','`','$','&','/'].includes(c)).join('')
+const raw=deflateRawSync(built.outputFiles[0].contents,{level:9})
+let encoded=''
+for(let i=0;i<raw.length;i+=4){
+ let word=0,group=''
+ for(let j=0;j<4;j++)word=word*256+(raw[i+j]||0)
+ for(let j=0;j<5;j++){group=alphabet[word%85]+group;word=Math.floor(word/85)}
+ encoded+=group
+}
+const bootstrap=await build({entryPoints:['bootstrap.js'],define:{READER:JSON.stringify(encoded),ALPHABET:JSON.stringify(alphabet),BYTES:String(raw.length)},bundle:true,minify:true,write:false,platform:'browser',target:['chrome90','safari15']})
 const page=markup.slice(0,start)+markup.slice(end)
   .replace('/* JS */',()=>bootstrap.outputFiles[0].text.replace(/<\/script/gi,'<\\/script'))
 if(Buffer.byteLength(page)>90000)throw Error('Keep the MCP HTML within 90,000 bytes')

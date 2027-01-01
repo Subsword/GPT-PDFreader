@@ -255,6 +255,20 @@
       "source_revision": "19.7.0",
       "source_commit": "2b4ab14e46221827097701a6c9b33d8c2b161fcc",
       "method": "Reviewed allowlist adaptation. Includes immutable import parts and a recoverable upload generation. Private data, site configuration and private Git history excluded."
+    },
+    {
+      "source_revision": "19.9.2",
+      "public_tag": "v2.2.0",
+      "compatibility_tag": null,
+      "combined_revisions": [
+        "19.7.0",
+        "19.8.0",
+        "19.9.0",
+        "19.9.1",
+        "19.9.2"
+      ],
+      "tag": "v2.2.0",
+      "method": "Single reviewed public release on the previous public main. Code changes only; no private history, books or deployment binding."
     }
   ],
   "public_release_mapping": [
@@ -332,6 +346,18 @@
       "source_revision": "19.7.0",
       "public_tag": "v2.1.1",
       "compatibility_tag": null
+    },
+    {
+      "source_revision": "19.9.2",
+      "public_tag": "v2.2.0",
+      "compatibility_tag": null,
+      "combined_revisions": [
+        "19.7.0",
+        "19.8.0",
+        "19.9.0",
+        "19.9.1",
+        "19.9.2"
+      ]
     }
   ]
 }

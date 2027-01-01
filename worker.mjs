@@ -1,17 +1,18 @@
 import {bulkTools,bulk} from './bulk.mjs'
 import {organizeTools,organize} from './organize.mjs'
 import {directoryTools,directory} from './directory.mjs'
+import {recentReading,saveReading} from './reading.mjs'
 import {inkTools,inkCall,notesResponse} from './ink-store.mjs'
 import {libraryTools,libraryCall,catalog,loadPage,original} from './library.mjs'
 import {knowledgeTools,knowledge} from './knowledge.mjs'
 const book=BOOK
 const pages=PAGE_TEXT
 const html=WIDGET_HTML
-const uri='ui://widget/probability-reader-v19-7.html'
-const legacy=['ui://widget/probability-reader-v19-6-1-r5.html','ui://widget/probability-reader-v19-6-1-r4.html','ui://widget/probability-reader-v19-6-1-r3.html','ui://widget/probability-reader-v19-6-1-r2.html','ui://widget/probability-reader-v19-6-1-r1.html','ui://widget/probability-reader-v19-6-1.html','ui://widget/probability-reader-v19-6.html','ui://widget/probability-reader-v19-2-2.html','ui://widget/probability-reader-v19-2-1.html','ui://widget/probability-reader-v19-2.html','ui://widget/probability-reader-v17-1.html','ui://widget/probability-reader-v17.html','ui://widget/probability-reader-v16.html','ui://widget/probability-reader-v15-5.html','ui://widget/probability-reader-v15-1.html','ui://widget/probability-reader-v15.html','ui://widget/probability-reader-v14.html','ui://widget/probability-reader-v13.html','ui://widget/probability-reader-v12.html','ui://widget/probability-reader-v11.html','ui://widget/probability-reader-v10.html','ui://widget/probability-reader-v1.html','ui://widget/probability-reader-v2.html','ui://widget/probability-reader-v3.html','ui://widget/probability-reader-v5.html','ui://widget/probability-reader-v6.html','ui://widget/probability-reader-v8.html','ui://widget/probability-reader-v9.html']
+const uri='ui://widget/probability-reader-v19-9-2.html'
+const legacy=['ui://widget/probability-reader-v19-9-1.html','ui://widget/probability-reader-v19-9.html','ui://widget/probability-reader-v19-8.html','ui://widget/probability-reader-v19-7.html','ui://widget/probability-reader-v19-6-1-r5.html','ui://widget/probability-reader-v19-6-1-r4.html','ui://widget/probability-reader-v19-6-1-r3.html','ui://widget/probability-reader-v19-6-1-r2.html','ui://widget/probability-reader-v19-6-1-r1.html','ui://widget/probability-reader-v19-6-1.html','ui://widget/probability-reader-v19-6.html','ui://widget/probability-reader-v19-2-2.html','ui://widget/probability-reader-v19-2-1.html','ui://widget/probability-reader-v19-2.html','ui://widget/probability-reader-v17-1.html','ui://widget/probability-reader-v17.html','ui://widget/probability-reader-v16.html','ui://widget/probability-reader-v15-5.html','ui://widget/probability-reader-v15-1.html','ui://widget/probability-reader-v15.html','ui://widget/probability-reader-v14.html','ui://widget/probability-reader-v13.html','ui://widget/probability-reader-v12.html','ui://widget/probability-reader-v11.html','ui://widget/probability-reader-v10.html','ui://widget/probability-reader-v1.html','ui://widget/probability-reader-v2.html','ui://widget/probability-reader-v3.html','ui://widget/probability-reader-v5.html','ui://widget/probability-reader-v6.html','ui://widget/probability-reader-v8.html','ui://widget/probability-reader-v9.html']
 const resource={uri,name:'probability-reader',title:'PDF阅读器 · 我的书架',mimeType:'text/html;profile=mcp-app'}
 const caps={tools:{},resources:{}}
-const identity={name:'probability-reader',title:'PDF阅读器',version:'19.7.0'}
+const identity={name:'probability-reader',title:'PDF阅读器',version:'19.9.2'}
 const inputSchema={type:'object',properties:{book:{type:'string',description:'书目标识，请先用 list_documents 查询用户书架。'},page:{type:'integer',minimum:1,description:'指定页码。多本书时请同时指定书目标识。'}},additionalProperties:false}
 const annotations={readOnlyHint:true,destructiveHint:false,openWorldHint:false,idempotentHint:true}
 const display={ui:{resourceUri:uri},'openai/outputTemplate':uri,'openai/toolInvocation/invoking':'正在打开笔记','openai/toolInvocation/invoked':'PDF阅读器'}
@@ -27,6 +28,11 @@ async function call(params,env,url,owner,execution){
  if(inkTools.some(t=>t.name===name))return inkCall(name,args,env,owner,url)
  if(libraryTools.some(t=>t.name===name))return libraryCall(name,args,env,owner,url)
  const shelf=(name==='get_organize_status'&&args.pulse===true||name==='read_directory'&&args.stampOnly===true)?{items:[]}:await catalog(env,owner)
+ if(name==='save_preference'&&args.key==='reading'){
+   if(shelf.offline)return fail('书架暂不可用')
+   try{return {structuredContent:await saveReading(env.DB,owner,shelf.items,args),content:[{type:'text',text:'已保存阅读进度'}]}}
+   catch{return fail('阅读进度暂未同步')}
+ }
  if(organizeTools.some(t=>t.name===name)){
    try{
      const data=await organize(name,args,env.DB,owner,shelf.items,execution)
@@ -43,7 +49,8 @@ async function call(params,env,url,owner,execution){
    if(name==='list_documents'&&owner&&!Object.keys(args).length){
      const documents=shelf.items.map(({toc,parts,generation,...b})=>b)
      const value={documents,subjects:shelf.subjects,offline:!!shelf.offline}
-     return {_meta:{deleted:shelf.deleted||[]},structuredContent:value,content:[{type:'text',text:JSON.stringify(documents.map(({title,key,subject,module,pages,alternate})=>({title,key,subject,module,pages,alternate})))}]}
+     const recent=shelf.offline?[]:await recentReading(env.DB,owner,shelf.items).catch(()=>[])
+     return {_meta:{deleted:shelf.deleted||[],recent},structuredContent:value,content:[{type:'text',text:JSON.stringify(documents.map(({title,key,subject,module,pages,alternate})=>({title,key,subject,module,pages,alternate})))}]}
    }
    return knowledge(name,args,env.DB,owner,shelf.items)
  }

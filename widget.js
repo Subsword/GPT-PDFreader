@@ -3,6 +3,8 @@ import {studyText} from './study.js'
 import {organizer} from './organize.js'
 import {directoryUI} from './directory.js'
 import {inkReader} from './ink.js'
+import {scratchpad} from './scratchpad.js'
+import {settings,prefs} from './pen-input.js'
 import {locator} from './source.js'
 import {initialize,notify,request} from './bridge.js'
 import {icon} from '../probability-notes/dist/client/art.js'
@@ -50,10 +52,30 @@ function jump(mark){
  view.scrollLeft=mark.x*paper.clientWidth
  view.scrollTop=mark.y*paper.clientHeight
 }
+let savedMark,readingWrite,clock=0
+function mergeReading(marks){
+ const seen=new Set()
+ const sorted=[...positions.values(),...marks].sort((a,b)=>b.at-a.at)
+ positions.clear()
+ for(const m of sorted){
+   if(seen.has(m.subject)||!documents.some(b=>b.key===m.book&&b.fingerprint===m.fingerprint&&b.subject===m.subject))continue
+   seen.add(m.subject)
+   positions.set(m.book,m)
+   if(positions.size===4)break
+ }
+}
 function remember(){
  if(!ready||document.body.classList.contains('onShelf'))return
  const mark=position()
- positions.set(doc.key,mark)
+ const value=JSON.stringify(mark)
+ if(value!==savedMark){
+   savedMark=value
+   clock=Math.max(clock+1,Date.now())
+   mergeReading([{...mark,subject:doc.subject,at:clock}])
+   readingWrite=tool('save_preference',{key:'reading',value,revision:clock}).catch(()=>{
+     if(savedMark===value)savedMark=null
+   })
+ }
  if(standalone)return mark
  try{Promise.resolve(window.openai?.setWidgetState?.({reader:mark})).catch(()=>{})}catch{}
  return mark
@@ -117,11 +139,18 @@ pin.onclick=async()=>{
  }finally{pin.disabled=false}
 }
 let saveTimer
-$('scroll').addEventListener('scroll',()=>{
- if(!ready||standalone)return
+function schedulePosition(){
+ if(!ready)return
  clearTimeout(saveTimer)
  saveTimer=setTimeout(remember,240)
-},{passive:true})
+}
+$('scroll').addEventListener('scroll',schedulePosition,{passive:true})
+function flushReading(){
+ remember()
+ return Promise.allSettled([readingWrite,ink.flush()])
+}
+window.addEventListener('pagehide',remember)
+document.addEventListener('visibilitychange',()=>{if(document.hidden)remember()})
 
 function accept(result){
  const state=result?.structuredContent||result
@@ -180,7 +209,7 @@ async function connect(){
    else if(g?.toolOutput)accept({structuredContent:g.toolOutput,_meta:g.toolResponseMetadata})
  }
  window.addEventListener('openai:set_globals',e=>globals(e.detail?.globals))
- const handshake=initialize(receive,()=>ink.flush())
+ const handshake=initialize(receive,flushReading)
  linking=handshake.then(()=>{connected=true},()=>{})
  globals(window.openai)
  setTimeout(()=>{if(!opened)syncShelf()},1800)
@@ -296,6 +325,7 @@ function resize(delta,preserve=false){
  if(!preserve)zoom=delta?Math.min(2.6,Math.max(.6,zoom+delta*.2)):1
  $('scale').textContent=Math.round(zoom*100)+'%'
  $('paper').style.width='min('+zoom*100+'%,'+zoom*860+'px)'
+ if(!preserve)schedulePosition()
 }
 $('less').onclick=()=>resize(-1);$('more').onclick=()=>resize(1);$('scale').onclick=()=>resize(0)
 function pageOptions(){
@@ -313,7 +343,9 @@ function pageOptions(){
 $('prev').onclick=()=>render(n-1); $('next').onclick=()=>render(n+1)
 $('num').onchange=()=>render(+$('num').value)
 async function render(page,reopen=false){
- if(!valid(page)||ink.writing)return
+ if(!valid(page)||ink.drawing)return
+ const resume=ink.writing&&!reopen
+ resetNav()
  ink.hide();closeMenu()
  n=page;ready=false;setCrop(false)
  $('anchor').hidden=true
@@ -342,7 +374,7 @@ async function render(page,reopen=false){
      jump(mark)
    }
    remember()
-   try{ink.show(doc,data,reopen)}catch{notice('手写工具暂不可用，可继续阅读')}
+   try{ink.show(doc,data,reopen,resume)}catch{notice('手写工具暂不可用，可继续阅读')}
  }catch{
    if(v!==version)return
    const msg=document.createElement('div'),retry=document.createElement('button'),body=document.createElement('article')
@@ -438,8 +470,10 @@ function focusQuestion(){
 function placeAsk(){
  if(!clip)return
  const paper=$('paper').getBoundingClientRect(),{rect}=clip,el=$('ask')
- const viewport=window.visualViewport,top=(viewport?.offsetTop||0)+8
- const bottom=Math.min(innerHeight-(displayMode==='fullscreen'?136:8),top+(viewport?.height||innerHeight)-16)
+ const viewport=window.visualViewport,offset=viewport?.offsetTop||0
+ // Leave the toolbar reachable even with a tall selection and a raised keyboard.
+ const top=Math.max(offset+8,document.querySelector('header').getBoundingClientRect().bottom+4)
+ const bottom=Math.min(innerHeight-(displayMode==='fullscreen'?136:8),offset+(viewport?.height||innerHeight)-8)
  el.style.maxHeight=Math.max(100,bottom-top)+'px'
  const y=paper.top+paper.height*rect.y,x=paper.left+paper.width*rect.x
  const below=y+rect.h*paper.height+10,right=x+rect.w*paper.width+10
@@ -540,7 +574,7 @@ async function tool(name,args={}){
  if(!standalone&&!connected&&(!window.openai?.callTool||name.endsWith('_ink')))await linking
  let result
  if(standalone){
-   const res=await fetch('/api/reader',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/call',params:{name,arguments:args}})})
+   const res=await fetch('/api/reader',{method:'POST',keepalive:args.key==='reading',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/call',params:{name,arguments:args}})})
    if(res.status===401||res.redirected)throw Error('登录已失效，请重新打开站点。')
    if(res.status===403)throw Error('站点拒绝访问，请检查登录账号和站点权限。')
    if(!res.ok)throw Error('站点请求失败（'+res.status+'），请刷新重试。')
@@ -1011,7 +1045,7 @@ function drawShelf(){
      groups.append(removable(b,'category',name,name))
    }
    if(q&&!groups.childElementCount)groups.append(el('p','没有找到匹配的大类。'))
-   const last=Array.from(positions.keys()).reverse().map(k=>documents.find(d=>d.key===k)).filter(Boolean).slice(0,4)
+   const last=Array.from(positions.keys()).map(k=>documents.find(d=>d.key===k)).filter(Boolean)
    if(!deleting&&last.length)resume.append(el('h2','继续阅读'),...last.map(d=>volume(d,positions.get(d.key))))
  }
 }
@@ -1027,6 +1061,7 @@ async function syncShelf(){
    if(category&&!data.subjects.includes(category)){category='';deleting=false}
    if($('bin').open)showBin()
    documents=data.documents;categories=data.subjects
+   mergeReading(response._meta?.recent||[])
    drawShelf();return true
  }catch(e){if(seq===shelfVersion)$('shelfStatus').textContent=/^[\u4e00-\u9fff]/.test(e.message)?e.message:'书架网络连接失败，请检查网络后刷新。'}
 }
@@ -1036,8 +1071,7 @@ function showShelf(subject=''){
  if(busy||clip){notice('请先发送或取消当前选区。');return}
  if(ready&&!document.body.classList.contains('onShelf')){
    lastBook=doc.key
-   const mark=position()
-   positions.delete(doc.key);positions.set(doc.key,mark)
+   remember()
  }
  ink.hide();ready=false;version++;revision++;readSeq++;opened=true
  document.body.classList.add('onShelf')
@@ -1047,9 +1081,8 @@ function showShelf(subject=''){
 function openBook(key,page,returning=false){
  closeMenu()
  if(clip||busy){notice('请先发送或取消当前选区。');return}
- if(ready){
-   positions.delete(doc.key);positions.set(doc.key,position())
- }
+ if(ready)remember()
+ savedMark=null
  const next=documents.find(d=>d.key===key)
  if(!next)return notice('请刷新书架后重试。')
  ink.hide();opened=true;revision++;readSeq++;ready=false
@@ -1249,55 +1282,133 @@ const view=$('scroll')
 let gesture
 const pair=([a,b])=>({x:(a.clientX+b.clientX)/2,y:(a.clientY+b.clientY)/2,
  distance:Math.max(1,Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY))})
-const allowed=()=>!ink.writing&&ready&&$('crop').hidden&&!clip&&!busy&&$('switcher').hidden&&!document.querySelector('dialog[open]')
-view.addEventListener('touchstart',e=>{
- if(!allowed()||e.touches.length>2){gesture=null;return}
- if(e.touches.length===2){
-   e.preventDefault()
-   const p=pair(e.touches),paper=$('paper').getBoundingClientRect()
+const allowed=()=>ready&&$('crop').hidden&&!clip&&!busy&&$('switcher').hidden&&$('draft').hidden&&!document.querySelector('dialog[open]')
+function begin(points){
+ if(!allowed()||points.length>2){gesture=null;return}
+ if(points.length===2){
+   if(!prefs.pinchPages){gesture=null;return}
+   const p=pair(points),paper=$('paper').getBoundingClientRect()
    gesture={pinch:true,zoom,distance:p.distance,x:(p.x-paper.left)/paper.width,y:(p.y-paper.top)/paper.height,version}
    return
  }
- const t=e.touches[0]
- gesture={x:t.clientX,y:t.clientY,version,at:performance.now(),left:view.scrollLeft,
+ const t=points[0]
+ gesture={x:t.clientX,y:t.clientY,version,at:performance.now(),left:view.scrollLeft,top:view.scrollTop,
   max:Math.max(0,view.scrollWidth-view.clientWidth)}
-},{passive:false})
-view.addEventListener('touchmove',e=>{
+}
+function move(points,native){
  const g=gesture
  if(!g||g.version!==version||!allowed())return
  if(g.pinch){
-   e.preventDefault()
-   if(e.touches.length!==2)return
-   const p=pair(e.touches)
+   native?.preventDefault()
+   if(points.length!==2)return
+   const p=pair(points)
    zoom=Math.min(2.6,Math.max(.6,g.zoom*p.distance/g.distance))
    resize(0,true)
    const paper=$('paper').getBoundingClientRect()
    view.scrollLeft+=paper.left+g.x*paper.width-p.x
    view.scrollTop+=paper.top+g.y*paper.height-p.y
  }else{
-   const dx=e.touches[0].clientX-g.x,dy=e.touches[0].clientY-g.y
+   const dx=points[0].clientX-g.x,dy=points[0].clientY-g.y
    if(!g.axis&&Math.max(Math.abs(dx),Math.abs(dy))>7)g.axis=Math.abs(dx)>Math.abs(dy)*1.2?'x':'y'
-   if(g.axis==='x'){e.preventDefault();view.scrollLeft=g.left-dx}
+   if(g.axis==='x'){native?.preventDefault();view.scrollLeft=g.left-dx}
+   if(!native&&g.axis==='y')view.scrollTop=g.top-dy
  }
-},{passive:false})
-view.addEventListener('touchcancel',()=>{gesture=null})
-view.addEventListener('touchend',e=>{
+}
+function end(t,remaining){
  const g=gesture
  gesture=null
  if(!g||g.version!==version||!allowed())return
  if(g.pinch){remember();return}
- if(e.touches.length||g.axis==='y'||performance.now()-g.at>950)return
- const dx=e.changedTouches[0].clientX-g.x,dy=e.changedTouches[0].clientY-g.y
+ if(!prefs.swipePages||remaining||g.axis==='y'||performance.now()-g.at>950)return
+ const dx=t.clientX-g.x,dy=t.clientY-g.y
  if(Math.abs(dx)<Math.max(48,Math.min(96,view.clientWidth*.12))||Math.abs(dx)<1.6*Math.abs(dy))return
  if(dx<0?g.max-g.left>3:g.left>3)return
  const next=n+(dx<0?1:-1)
  if(valid(next))render(next)
  else notice(dx<0?'已经是最后一页':'已经是第一页')
+}
+// Both modes use the browser's vertical scrolling and fling. Only block
+// contacts involved in inking, including palms still down after pen-up.
+const nav=new Map()
+const palms=new Set()
+function resetNav(){nav.clear();gesture=null}
+function fingers(e){
+ return Array.from(e.touches).filter(t=>!palms.has(t.identifier)&&view.contains(t.target))
+}
+view.addEventListener('touchstart',e=>{
+ if(nav.size)return
+ if(e.touches.length===e.changedTouches.length)palms.clear()
+ if(ink.writing){
+   // A stylus can arrive as pointer events only. After it has cancelled a
+   // gesture, don't count the resting contact as half of the next pinch.
+   const fresh=new Set(Array.from(e.changedTouches,t=>t.identifier))
+   for(const t of e.touches){
+     const writingTouch=t.target===$('ink')&&!prefs.penOnly
+     if(writingTouch||ink.drawing||Math.max(t.radiusX,t.radiusY)>23||!gesture&&!fresh.has(t.identifier))palms.add(t.identifier)
+   }
+   if(ink.drawing||!fingers(e).length){
+     gesture=null
+     if(e.cancelable)e.preventDefault()
+     return
+   }
+ }
+ begin(fingers(e))
+ // Android can suppress native panning for the entire multi-touch sequence.
+ // In that case track only the moving finger, without averaging in the palm.
+ if(gesture&&palms.size)gesture.withPalm=true
+ if(e.cancelable&&(gesture?.pinch||gesture?.withPalm))e.preventDefault()
+},{passive:false})
+view.addEventListener('touchmove',e=>{
+ if(nav.size)return
+ const points=fingers(e)
+ if(ink.drawing||!points.length||ink.writing&&!gesture){
+   if(e.cancelable)e.preventDefault()
+   return
+ }
+ if(gesture?.withPalm){
+   if(e.cancelable)e.preventDefault()
+   move(points)
+ }else move(points,e)
+},{passive:false})
+for(const type of ['touchcancel','touchend'])view.addEventListener(type,e=>{
+ for(const t of e.changedTouches){
+   if(palms.delete(t.identifier)||nav.size)continue
+   if(type==='touchcancel')gesture=null
+   else end(t,fingers(e).length)
+ }
 })
+view.addEventListener('pointerdown',e=>{
+ if(!allowed())return
+ if(ink.writing){
+   // A pen landing discards any pending palm swipe. Contacts already down
+   // stay ignored even when the pen lifts.
+   if(e.pointerType==='pen'||ink.drawing)resetNav()
+   return
+ }else if(e.pointerType!=='pen'||e.button!==0)return
+ view.setPointerCapture(e.pointerId)
+ nav.set(e.pointerId,e)
+ begin([...nav.values()])
+})
+view.addEventListener('pointermove',e=>{
+ if(!nav.has(e.pointerId))return
+ nav.set(e.pointerId,e)
+ move([...nav.values()])
+})
+view.addEventListener('pointerup',e=>{
+ if(nav.delete(e.pointerId))end(e,nav.size)
+})
+for(const type of ['pointercancel','lostpointercapture'])view.addEventListener(type,e=>{
+ if(nav.has(e.pointerId))resetNav()
+})
+window.addEventListener('readerpen',resetNav)
+window.addEventListener('blur',resetNav)
+document.addEventListener('visibilitychange',resetNav)
+settings($)
+scratchpad($)
 let ink={close(){},hide(){},show(){},flush(){}}
 try{ink=inkReader({tool,digest,canWrite(){
  if(!ready||clip||busy){notice('请先完成当前选区');return false}
- gesture=null;setCrop(false);closeMenu()
+ resetNav();setCrop(false);closeMenu()
  if(narrow.matches)panel(false)
  return true
 },async showPDF(s){

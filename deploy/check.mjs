@@ -23,12 +23,12 @@ async function rpc(method,params={},user='unit'){
  return result
 }
 const call=(name,args={},user)=>rpc('tools/call',{name,arguments:args},user)
-assert.equal((await rpc('server/discover')).serverInfo.version,'19.7.0')
+assert.equal((await rpc('server/discover')).serverInfo.version,'19.9.2')
 const tools=(await rpc('tools/list')).tools
 assert.equal(tools.length,31)
 for(const [n,ro] of [['read_reader_ink',true],['save_reader_ink',false],['read_directory',true],['edit_directory',false],['create_organize_job',false],['get_organize_batch',true],['propose_organize_batch',false],['get_organize_status',true],['apply_organize_job',false],['undo_organize_job',false]])assert.equal(tools.find(t=>t.name===n)?.annotations.readOnlyHint,ro)
-assert.equal(tools[0]._meta.ui.resourceUri,'ui://widget/probability-reader-v19-7.html')
-for(const uri of [tools[0]._meta.ui.resourceUri,'ui://widget/probability-reader-v19-6-1-r5.html','ui://widget/probability-reader-v19-6-1-r4.html','ui://widget/probability-reader-v19-6-1-r3.html','ui://widget/probability-reader-v17-1.html','ui://widget/probability-reader-v15-5.html','ui://widget/probability-reader-v16.html','ui://widget/probability-reader-v17.html','ui://widget/probability-reader-v15-1.html','ui://widget/probability-reader-v15.html','ui://widget/probability-reader-v14.html']){
+assert.equal(tools[0]._meta.ui.resourceUri,'ui://widget/probability-reader-v19-9-2.html')
+for(const uri of [tools[0]._meta.ui.resourceUri,...['19-9-1','19-9','19-8','19-7'].map(v=>'ui://widget/probability-reader-v'+v+'.html'),'ui://widget/probability-reader-v19-6-1-r5.html','ui://widget/probability-reader-v19-6-1-r4.html','ui://widget/probability-reader-v19-6-1-r3.html','ui://widget/probability-reader-v17-1.html','ui://widget/probability-reader-v15-5.html','ui://widget/probability-reader-v16.html','ui://widget/probability-reader-v17.html','ui://widget/probability-reader-v15-1.html','ui://widget/probability-reader-v15.html','ui://widget/probability-reader-v14.html']){
  const r=await rpc('resources/read',{uri})
  assert.equal(r.cacheScope,'private')
  assert.equal(r.contents[0].text,load('index.html').toString())
@@ -62,6 +62,16 @@ const {id}=await imp({action:'start',subject:'sample',title:'Fixture',filename:'
 await imp({action:'part',id,index:0,data:Buffer.from(bytes).toString('base64')})
 await imp({action:'part',id,index:1,data:Buffer.from(JSON.stringify({page:1,width:320,height:500,image:'UklGR',spans:[]})).toString('base64')})
 await imp({action:'finish',id})
+// A fresh call from the same account sees progress for the imported edition.
+const stamp=Date.now(),mark={book:id,fingerprint,page:1,zoom:1.2,x:0,y:.4}
+const pref={key:'reading',value:JSON.stringify(mark),revision:stamp}
+await use('save_preference',pref)
+assert.deepEqual((await call('list_documents'))._meta.recent,[{...mark,subject:'sample',at:stamp}])
+assert.deepEqual((await call('list_documents',{},'other'))._meta.recent,[])
+assert((await call('save_preference',pref,'other')).isError)
+assert((await call('save_preference',{...pref,value:JSON.stringify({...mark,page:2})})).isError)
+await use('save_preference',{...pref,revision:stamp-1,value:JSON.stringify({...mark,zoom:2})})
+assert.equal((await call('list_documents'))._meta.recent[0].zoom,1.2)
 const args={book:id,fingerprint,index:0}
 const r=await use('read_reader_ink',args)
 assert.deepEqual(r._meta.widths,[320]);assert.equal(r._meta.href,'https://example.invalid/annotated/'+id+'.pdf')

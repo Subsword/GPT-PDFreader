@@ -57,7 +57,8 @@ window.addEventListener('message',async event=>{
       result={protocolVersion:m.params?.protocolVersion,hostInfo:{name:'Local development simulator',version:'1.0.0'},
         hostCapabilities:{message:{text:{},image:{}}},hostContext:hostContext()}
     }else if(m.method==='tools/call'){
-      if(!['read_probability_page','list_knowledge','list_documents','get_knowledge','list_topics','read_reader_ink','save_reader_ink','read_directory','get_organize_batch','get_organize_status','edit_directory','create_organize_job','propose_organize_batch','apply_organize_job','undo_organize_job'].includes(m.params?.name))throw Error('此操作不在本地合成演示范围内')
+      const writeProgress=m.params?.name==='save_preference'&&m.params?.arguments?.key==='reading'
+      if(!writeProgress&&!['read_probability_page','list_knowledge','list_documents','get_knowledge','list_topics','read_reader_ink','save_reader_ink','read_directory','get_organize_batch','get_organize_status','edit_directory','create_organize_job','propose_organize_batch','apply_organize_job','undo_organize_job'].includes(m.params?.name))throw Error('此操作不在本地合成演示范围内')
       result=await rpc('tools/call',m.params)
     }else if(m.method==='ui/request-display-mode'){
       if(!['inline','fullscreen'].includes(m.params?.mode))throw Error('此演示支持 inline 和 fullscreen')
